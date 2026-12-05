@@ -9,7 +9,7 @@ Rozszerzenie obsługuje pliki `.rql` oraz `.desc` i podświetla:
 | Kategoria | Przykłady |
 |---|---|
 | Słowa kluczowe | `SELECT`, `DECLARE`, `RULE`, `FROM`, `STREAM`, `WHEN`, `DO`, `DUMP` |
-| Rodzaje źródeł `DECLARE` | `BINFILE`, `TEXTFILE`, `DEVICE`, opcja `TIMEOUT` |
+| Rodzaje źródeł `DECLARE` | `BINFILE` (skrót `BFILE`), `TEXTFILE` (skrót `TFILE`), `DEVICE`, opcje `TIMEOUT` i `LOOP` |
 | Formy przestarzałe | `FILE` w `DECLARE` zaraz po interwale oraz agregatory przyrostkowe (`s.min`, `s.max`, `s.avg`, `s.sumc`) - zakres `invalid.deprecated` |
 | Dyrektywy kompilatora | `STORAGE`, `ROTATION`, `SUBSTRAT` |
 | Stałe nazwane | `LET` jako słowo kluczowe; nazwa w deklaracji `LET NAZWA = wartość` i odwołanie `?NAZWA` - zakres `variable.other.constant.rql` |
@@ -17,7 +17,7 @@ Rozszerzenie obsługuje pliki `.rql` oraz `.desc` i podświetla:
 | Błędne odwołania do stałej lub zmiennej | samotne `?`, `? NAZWA` ze spacją, `?A$B`, `?1` - zakres `invalid.illegal.rql` |
 | Operatory logiczne | `AND`, `OR`, `NOT` - osobny zakres `keyword.operator.logical.rql` |
 | Pozostałe operatory | `=`, `!=`, `<`, `<=`, `>`, `>=`, `+`, `-`, `*`, `/`, `~`, `^`, `#`, `&`, `%`, `@`, `$`, `:` |
-| Typy danych | `INTEGER`, `FLOAT`, `DOUBLE`, `STRING`, `BYTE`, `CHAR`, `UINT`, `RATIONAL` (w planie tylko w adnotacji `VAR NAZWA : RATIONAL = ...`, w deskryptorach jako typ pola) |
+| Typy danych | `INTEGER` (skrót `INT`, tylko wielkimi literami - `int` i `Int` to skrót funkcji `to_integer`), `FLOAT`, `DOUBLE`, `STRING`, `BYTE`, `CHAR`, `UINT`, `RATIONAL` (w planie tylko w adnotacji `VAR NAZWA : RATIONAL = ...`, w deskryptorach jako typ pola) |
 | Polecenia deskryptorów | `TYPE`, `REF`, `RETENTION`, `RETMEMORY` wewnątrz `{ ... }` |
 | Profile pamięci | `MEMORY`, `DIRECT`, `POSIX`, `POSIXSHD`, `GENERIC` (oraz typ `TEXTSOURCE` w plikach `.desc`) |
 | Agregatory | `MIN`, `MAX`, `AVG`, `SUMC` |
@@ -216,6 +216,12 @@ Alternatywnie można wkleić plik do [Iro online](https://eeyo.io/iro/), wybrać
 - Nazwa zmiennej po `VAR` jest oznaczana tylko wtedy, gdy stoi w tym samym fizycznym wierszu co `VAR`. Odwołanie `?NAZWA` ma jeden zakres dla stałych `LET` i zmiennych `VAR`: gramatyka TextMate nie zna deklaracji, więc oba rodzaje odróżnia tylko zakres nazwy w deklaracji.
 
 ## Historia zmian
+
+### 0.0.11
+
+- Dodano skróty z RetractorDB: `BFILE`/`bfile` (= `BINFILE`) i `TFILE`/`tfile` (= `TEXTFILE`) jako słowa kluczowe oraz `INT` (= `INTEGER`) jako typ - w `DECLARE` i w jawnym typie `LET`/`VAR`. Typem jest tylko `INT` wielkimi literami; `int(...)` i `Int(...)` pozostają skrótem funkcji `to_integer`.
+- Dodano słowo kluczowe `LOOP`/`loop` w `DECLARE` (RetractorDB #659).
+- Dodano jawny typ w deklaracji `LET NAZWA : TYP = literał` i `VAR NAZWA : TYP = literał` (RetractorDB #546, #547): typ dozwolony w RQL ma zakres `storage.type.rql`, każdy inny wyraz w tym miejscu - `invalid.illegal.rql`. `RATIONAL` jest podświetlany jako typ także w planie RQL.
 
 ### 0.0.10
 

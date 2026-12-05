@@ -121,7 +121,7 @@ contexts[] {
       : include "floatingPoints" ;
       : include "integers" ;
       : pattern {
-         regex \= (\b(?:LET|let))(\s+)([A-Za-z][A-Za-z_0-9]*)(\s*)(:)(\s*)((?:INTEGER|Integer|UINT|Uint|FLOAT|Float|DOUBLE|Double|RATIONAL|Rational)(?![A-Za-z_$0-9]))
+         regex \= (\b(?:LET|let))(\s+)([A-Za-z][A-Za-z_0-9]*)(\s*)(:)(\s*)((?:INTEGER|Integer|INT|UINT|Uint|FLOAT|Float|DOUBLE|Double|RATIONAL|Rational)(?![A-Za-z_$0-9]))
          styles [] = .keyword, .punctuation, .constant, .punctuation, .operator, .punctuation, .type;
       }
       : pattern {
@@ -133,7 +133,7 @@ contexts[] {
          styles [] = .keyword, .punctuation, .constant;
       }
       : pattern {
-         regex \= (\b(?:VAR|var))(\s+)([A-Za-z][A-Za-z_0-9]*)(\s*)(:)(\s*)((?:INTEGER|Integer|UINT|Uint|FLOAT|Float|DOUBLE|Double|RATIONAL|Rational)(?![A-Za-z_$0-9]))
+         regex \= (\b(?:VAR|var))(\s+)([A-Za-z][A-Za-z_0-9]*)(\s*)(:)(\s*)((?:INTEGER|Integer|INT|UINT|Uint|FLOAT|Float|DOUBLE|Double|RATIONAL|Rational)(?![A-Za-z_$0-9]))
          styles [] = .keyword, .punctuation, .variable, .punctuation, .operator, .punctuation, .type;
       }
       : pattern {
@@ -153,7 +153,7 @@ contexts[] {
          styles [] = .illegal;
       }
       : pattern {
-         regex \= (\b(?:LET|let|VAR|var|SELECT|select|STREAM|stream|FROM|from|DECLARE|declare|RETENTION|retention|FILE|file|BINFILE|binfile|TEXTFILE|textfile|DEVICE|device|STORAGE|storage|ROTATION|rotation|SUBSTRAT|substrat|VOLATILE|volatile|PERSISTENT|persistent|RULE|rule|DISPOSABLE|disposable|ONESHOT|oneshot|HOLD|hold|TIMEOUT|timeout|DEFAULT|default|ON|on|WHEN|when|DO|do|DUMP|dump|SYSTEM|system|SET|set|TO|to)(?![A-Za-z_$0-9]))
+         regex \= (\b(?:LET|let|VAR|var|SELECT|select|STREAM|stream|FROM|from|DECLARE|declare|RETENTION|retention|FILE|file|BINFILE|binfile|BFILE|bfile|TEXTFILE|textfile|TFILE|tfile|DEVICE|device|STORAGE|storage|ROTATION|rotation|SUBSTRAT|substrat|VOLATILE|volatile|PERSISTENT|persistent|RULE|rule|DISPOSABLE|disposable|ONESHOT|oneshot|LOOP|loop|HOLD|hold|TIMEOUT|timeout|DEFAULT|default|ON|on|WHEN|when|DO|do|DUMP|dump|SYSTEM|system|SET|set|TO|to)(?![A-Za-z_$0-9]))
          styles [] = .keyword;
       }
       : pattern {
@@ -161,7 +161,7 @@ contexts[] {
          styles [] = .logical;
       }
       : pattern {
-         regex \= (\b(?:INTEGER|Integer|BYTE|Byte|CHAR|Char|UINT|Uint|STRING|String|FLOAT|Float|DOUBLE|Double|RATIONAL|Rational|MEMORY|memory|DIRECT|direct|POSIX|posix|POSIXSHD|posixshd|GENERIC|generic)(?![A-Za-z_$0-9]))
+         regex \= (\b(?:INTEGER|Integer|INT|BYTE|Byte|CHAR|Char|UINT|Uint|STRING|String|FLOAT|Float|DOUBLE|Double|RATIONAL|Rational|MEMORY|memory|DIRECT|direct|POSIX|posix|POSIXSHD|posixshd|GENERIC|generic)(?![A-Za-z_$0-9]))
          styles [] = .type;
       }
       : pattern {

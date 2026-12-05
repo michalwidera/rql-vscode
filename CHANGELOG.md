@@ -4,8 +4,10 @@ All notable changes to the "rql" extension will be documented in this file.
 
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
-## [Unreleased]
+## [0.0.11]
 
+- Skroty z RetractorDB 2026-12-05: `BFILE`/`bfile` = `BINFILE` i `TFILE`/`tfile` = `TEXTFILE` maja zakres `keyword.rql`, a `INT` = `INTEGER` zakres `storage.type.rql` - w `DECLARE` i w jawnym typie `LET`/`VAR`. Typem jest tylko `INT` wielkimi literami: `int(...)` i `Int(...)` zostaja skrotem funkcji `to_integer` (`support.function.rql`), a `INT(...)` dostaje kolor typu, tak jak w lekserze, gdzie nie jest juz wywolaniem.
+- Slowo kluczowe `LOOP`/`loop` w `DECLARE` (RetractorDB #659): zrodlo zawijane zawsze, takze przy `--until-eof`.
 - Typ `RATIONAL`/`Rational` podswietlany w planie RQL (zakres `storage.type.rql`), nie tylko w deskryptorach: jawny typ zmiennej `VAR NAZWA : TYP = literal` (RetractorDB #546).
 - Jawny typ w deklaracji `LET NAZWA : TYP = literal` i `VAR NAZWA : TYP = literal` (RetractorDB #546, #547): `:` ma zakres `keyword.operator.rql`, typ dozwolony w RQL (`INTEGER`, `UINT`, `FLOAT`, `DOUBLE`, `RATIONAL` w formie wielkimi literami lub z wielkiej litery) ma zakres `storage.type.rql`, a kazdy inny wyraz w tym miejscu (np. `STRING`, `BYTE`, `integer`) ma zakres `invalid.illegal.rql`.
 
