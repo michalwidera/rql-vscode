@@ -1,5 +1,14 @@
 .vscode/**
 .vscode-test/**
-.gitignore
-vsc-extension-quickstart.md
+.agents/**
+.aws/**
+.codex/**
+.github/**
 test/**
+**/*.vsix
+.gitignore
+.gitattributes
+build.py
+build.sh
+iro-install.sh
+syntaxes/rql.iro

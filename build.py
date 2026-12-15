@@ -12,18 +12,22 @@ with open("package.json") as f:
 name = pkg["name"]
 version = pkg["version"]
 display_name = pkg["displayName"]
+categories = ",".join(pkg.get("categories", []))
 description = pkg["description"]
+icon = pkg["icon"]
+repository = pkg["repository"]["url"]
 engine = pkg["engines"]["vscode"]
+publisher = pkg["publisher"]
 out = f"{name}-{version}.vsix"
 
 manifest = f"""<?xml version="1.0" encoding="utf-8"?>
 <PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011" xmlns:d="http://schemas.microsoft.com/developer/vsx-schema-design/2011">
   <Metadata>
-    <Identity Language="en-US" Id="{name}" Version="{version}" Publisher="undefined" />
+    <Identity Language="en-US" Id="{name}" Version="{version}" Publisher="{publisher}" />
     <DisplayName>{display_name}</DisplayName>
     <Description xml:space="preserve">{description}</Description>
     <Tags>{name},__ext_rql,__ext_desc</Tags>
-    <Categories>Programming Languages</Categories>
+    <Categories>{categories}</Categories>
     <GalleryFlags>Public</GalleryFlags>
     <Properties>
       <Property Id="Microsoft.VisualStudio.Code.Engine" Value="{engine}" />
@@ -32,6 +36,7 @@ manifest = f"""<?xml version="1.0" encoding="utf-8"?>
       <Property Id="Microsoft.VisualStudio.Code.ExtensionKind" Value="workspace" />
       <Property Id="Microsoft.VisualStudio.Code.LocalizedLanguages" Value="" />
       <Property Id="Microsoft.VisualStudio.Services.GitHubFlavoredMarkdown" Value="true" />
+      <Property Id="Microsoft.VisualStudio.Services.Links.Source" Value="{repository}" />
     </Properties>
   </Metadata>
   <Installation>
@@ -42,6 +47,8 @@ manifest = f"""<?xml version="1.0" encoding="utf-8"?>
     <Asset Type="Microsoft.VisualStudio.Code.Manifest"            Path="extension/package.json"    Addressable="true" />
     <Asset Type="Microsoft.VisualStudio.Services.Content.Details" Path="extension/README.md"        Addressable="true" />
     <Asset Type="Microsoft.VisualStudio.Services.Content.Changelog" Path="extension/CHANGELOG.md"  Addressable="true" />
+    <Asset Type="Microsoft.VisualStudio.Services.Content.License" Path="extension/LICENSE.txt"     Addressable="true" />
+    <Asset Type="Microsoft.VisualStudio.Services.Icons.Default"  Path="extension/{icon}"         Addressable="true" />
   </Assets>
 </PackageManifest>"""
 
@@ -54,6 +61,8 @@ content_types = """<?xml version="1.0" encoding="utf-8"?>
   <Default Extension=".tmLanguage"   ContentType="text/xml" />
   <Default Extension=".tmLanaguage"  ContentType="text/xml" />
   <Default Extension=".xml"          ContentType="text/xml" />
+  <Default Extension=".txt"          ContentType="text/plain" />
+  <Default Extension=".png"          ContentType="image/png" />
 </Types>"""
 
 files_to_include = [
@@ -62,6 +71,8 @@ files_to_include = [
     ("package.nls.pl.json",             "extension/package.nls.pl.json"),
     ("README.md",                       "extension/README.md"),
     ("CHANGELOG.md",                    "extension/CHANGELOG.md"),
+    ("LICENSE",                         "extension/LICENSE.txt"),
+    (pkg["icon"],                       f"extension/{pkg['icon']}"),
     ("language-configuration.json",     "extension/language-configuration.json"),
     ("syntaxes/rql.tmLanaguage",        "extension/syntaxes/rql.tmLanaguage"),
     ("extension.js",                    "extension/extension.js"),
@@ -84,4 +95,4 @@ with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         z.write(src, dst)
         print(f"  + {dst}")
 
-print(f"\nZbudowano: {out} ({os.path.getsize(out)} bajtów)")
+print(f"\nBuilt: {out} ({os.path.getsize(out)} bytes)")

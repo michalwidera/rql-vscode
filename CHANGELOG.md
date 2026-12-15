@@ -1,56 +1,112 @@
-# Change Log
+# Changelog
 
-All notable changes to the "rql" extension will be documented in this file.
-
-Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
+All notable changes to the RetractorDB RQL extension are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/). Issue numbers such as `#681` refer to the [RetractorDB](https://github.com/michalwidera/retractordb) repository.
 
 ## [0.1.0]
 
-- Podglad planu zapytania `.rql` jako SVG rysowany przez `rql2svg` (RetractorDB #680, #681). Polecenie `rql.showPlan` („RQL: Pokaż plan zapytania”) w menu `explorer/context`, `editor/context`, `editor/title/context` i w palecie poleceń, z warunkiem `resourceExtname == .rql && rql.planPreviewAvailable`. Jeden panel webview obok edytora na okno; idzie za aktywnym edytorem z plikiem `.rql` (tytul `Plan: <plik>.rql`, obserwator przenoszony na nowy plik, rysunek poprzedniego pliku nie zostaje na ekranie), a edytor innego typu zostawia ostatni plan. Obserwator tej jednej sciezki odswieza rysunek ok. 300 ms po zapisie na dysk, nowy przebieg przerywa poprzedni (SIGTERM, limit 30 s).
-- Kody `rql2svg`: 0 - rysunek; 1 - rysunek i lista ostrzezen kontroli, domyslnie zwinieta (`<details>`); 2 - ostatni poprawny rysunek i pasek z bledem ze stderr.
-- Przyciski w pasku tytulu podgladu (`editor/title`, `when: activeWebviewPanelId == 'rql.planPreview'`) z ikonami codicons: kolory `auto` -> `light` -> `dark` (`$(color-mode)`, `$(circle-large-outline)`, `$(circle-large-filled)`), mono (`$(symbol-color)`, `$(paintcan)`), rodzaj rysunku `plan` -> `cards` -> `alphabet` (`$(type-hierarchy)`, `$(credit-card)`, `$(case-sensitive)`). Jedno polecenie na stan, ikona z warunku `config.rql.preview.*`; zapis ustawienia tam, gdzie jest okreslone, inaczej w ustawieniach uzytkownika. Polecenie palety „RQL: Wariant podglądu planu…” z lista wyboru.
-- Miejsce podgladu: ustawienie `rql.preview.location` (`editor` - karta obok edytora, domyslnie; `panel` - widok `rql.planView` „Plan” w kontenerze „Plan RQL” panelu dolnego, z warunkiem `rql.planPreviewAvailable && rql.planInPanel`). Przyciski `rql.preview.moveToPanel` (`$(layout-panel)`, ostatni w `editor/title`) i `rql.preview.moveToEditor` (`$(window)`, ostatni w `view/title`) zapisuja ustawienie; przyciski kolorow, mono i rodzaju rysunku maja kopie w `view/title` z warunkiem `view == rql.planView`. Stan podgladu (plik, rysunek, obserwator) przechodzi przy przenosinach bez nowego przebiegu `rql2svg`; widok mozna przeciagnac jak kazdy widok VS Code. Karta edytora nie daje sie przeciagnac do panelu dolnego (ograniczenie VS Code), stad widok `WebviewView`. Widok bez pliku `.rql` pokazuje zachete do otwarcia pliku (opcja `placeholder` w `renderHtml`).
-- Jezyk polski i angielski: teksty z `package.json` jako `%klucze%` w `package.nls.json` (angielski, domyslny dla kazdego jezyka VS Code bez wlasnego pliku) i `package.nls.pl.json` (polski); VS Code wybiera je wedlug swojego jezyka wyswietlania. Teksty wypisywane w trakcie dzialania (panel, kanal „RQL”, listy wyboru, komunikaty wykrywania i bledow) sa w `lib/i18n.js` i ida za ustawieniem `rql.language` (`auto` - wedlug `vscode.env.language`, `pl`, `en`). Przycisk `$(globe)` w pasku podgladu (`rql.language.toEnglish` / `rql.language.toPolish`, klucz kontekstu `rql.lang`) i polecenie palety `rql.pickLanguage`. Zmiana jezyka przerysowuje panel i powtarza wykrywanie. Testy: kazdy klucz w obu jezykach z tymi samymi wstawkami, kazdy `%klucz%` w obu plikach nls.
-- Naprawa skalowania kolkiem powyzej 100%: domyslny arkusz webview VS Code ma `img, video { max-width: 100%; max-height: 100%; }`, a styl rysunku znosil tylko `max-width`; rysunek wyzszy niz widok przestawal rosnac, a skalowanie wokol kursora tylko go przesuwalo (w niskim panelu dolnym zaraz powyzej 100%). Styl `.view img` ma teraz tez `max-height: none`. Dodatkowo przeciaganie konczy sie przy ruchu bez wcisnietego lewego przycisku, `lostpointercapture` i utracie fokusu okna, bo puszczenie przycisku poza webview nie dociera jako `pointerup`.
-- Skalowanie rysunku kolkiem myszy wokol kursora (0,1x-20x), przesuwanie przeciaganiem, dwuklik albo `0` = 100%, `+` i `-`; skala, przesuniecie i rozwiniecie listy ostrzezen przezywaja odswiezenie (`setState`). Panel ma wlaczone skrypty tylko dla tego jednego skryptu z nonce (CSP `script-src 'nonce-...'`); SVG zostaje w `<img>` z `data:`, wiec jego skrypty sie nie wykonuja, `enableCommandUris: false`, `localResourceRoots: []`.
-- Wykrywanie przy aktywacji i po zmianie ustawien: `xretractor -h` i `rql2svg --version` (co najmniej 0.1.15), bez `python3`, bo `rql2svg` jest samodzielnym programem (D46 w README narzedzia). Brak ktoregos daje jeden wiersz w kanale wyjscia „RQL”, bez okien bledow; w oknie lokalnym Windows rozszerzenie niczego nie uruchamia.
-- Ustawienia `rql.preview.xretractorPath`, `rql.preview.rql2svgPath` (zakres `machine`), `rql.preview.view` (`plan`, `cards`, `alphabet`; jedno ustawienie, bo `rql2svg` odrzuca `--alphabet` z `--cards`), `rql.preview.colors` (`auto` - wedlug trybu VS Code, `light`, `dark` = `--invert`) i `rql.preview.mono` (`--mono`, laczy sie z jasnym i ciemnym).
-- `extensionKind: ["workspace"]`: w WSL, kontenerach i przez SSH rozszerzenie dziala tam, gdzie leza pliki i `xretractor`. Aktywacja takze przez `workspaceContains:**/*.rql`, zeby menu w Eksploratorze bylo dostepne przed otwarciem pierwszego pliku `.rql`.
-- Kod w `extension.js` i `lib/preview-logic.js` (CommonJS, bez zaleznosci npm); testy logiki: `node --test test/*.test.js`. `build.py` pakuje nowe pliki, ma typ zawartosci `.js`, `ExtensionKind` = `workspace` i przerywa budowanie, gdy brakuje pliku paczki.
+### Added
+
+- Query plan preview: the "RQL: Show query plan" command draws the plan of a `.rql` file as SVG with `rql2svg` (RetractorDB #680, #681). It is available in the Explorer context menu, the editor context menu, the editor tab menu and the Command Palette, and only when `xretractor` and `rql2svg` 0.1.15 or later are found.
+- One preview per window that follows the active `.rql` editor (title `Plan: <file>.rql`); an editor of another type leaves the last plan in place. The drawing refreshes about 300 ms after the file is saved to disk, and a new run cancels the previous one (30 s time limit).
+- `rql2svg` exit codes in the panel: 0 - the drawing; 1 - the drawing with a collapsed list of check warnings; 2 - the last valid drawing with an error bar showing the `rql2svg` error output.
+- Buttons in the preview title bar: colors (follow the VS Code theme → light → dark), accent colors (with colors ↔ mono) and drawing kind (plan → field and rule cards → alphabet only). The icon shows the current state; a click writes the setting where it is defined, otherwise in the user settings. The palette command "RQL: Plan preview variant…" offers the same choices in a pick list.
+- Preview location: the `rql.preview.location` setting (`editor` - a tab next to the editor, default; `panel` - the "Plan" view in the bottom panel). Buttons move the preview between the editor and the bottom panel without redrawing; the panel view can be dragged like any VS Code view.
+- Zoom and pan: the mouse wheel zooms around the cursor (0.1×-20×), dragging pans, a double-click or `0` resets to 100%, `+` and `-` zoom. Zoom, pan and the expanded warnings list survive a refresh.
+- Polish and English texts: command names, button tooltips and setting descriptions follow the VS Code display language; texts written while running (the panel, the "RQL" output channel, pick lists) follow the new `rql.language` setting (`auto`, `pl`, `en`). A globe button in the preview toolbar switches between Polish and English, and "RQL: Language of the extension texts…" returns to `auto`.
+- Settings `rql.preview.xretractorPath` and `rql.preview.rql2svgPath` (`machine` scope, so a workspace cannot point to a different program), `rql.preview.view` (`plan`, `cards`, `alphabet`), `rql.preview.colors` (`auto`, `light`, `dark`) and `rql.preview.mono`.
+- Detection on activation and after a change of the path settings: `xretractor -h` and `rql2svg --version`. A missing program gives one line in the "RQL" output channel instead of an error pop-up; in a local Windows window the extension starts nothing.
+- The extension runs on the workspace side (`extensionKind: workspace`), so in WSL, containers and over SSH it runs where the files and `xretractor` are. It also activates when the workspace contains a `.rql` file, so the Explorer menu is available before the first `.rql` file is opened.
+- Extension icon, MIT license, English README with a Polish translation in `README.pl.md`.
+
+### Security
+
+- The SVG is shown as an `<img>` with a `data:` URL, so scripts in the SVG do not run. The only script in the panel is the extension's zoom script, allowed by a nonce in the content security policy; command links and local resources are disabled. Programs are started without a shell.
+
+### Fixed
+
+- Zooming with the wheel above 100% now grows the drawing instead of only moving it (the default webview style limited the image height). Dragging stops when the mouse button is released outside the panel.
+- The language alias is now `RQL`, so the status bar shows `RQL` instead of `rql`.
+- `build.py` writes the real publisher name into the package manifest and packs the license and icon.
+
+### Changed
+
+- The display name is now "RetractorDB RQL", as the extension does more than syntax highlighting.
 
 ## [0.0.11]
 
-- Skroty z RetractorDB 2026-12-05: `BFILE`/`bfile` = `BINFILE` i `TFILE`/`tfile` = `TEXTFILE` maja zakres `keyword.rql`, a `INT` = `INTEGER` zakres `storage.type.rql` - w `DECLARE` i w jawnym typie `LET`/`VAR`. Typem jest tylko `INT` wielkimi literami: `int(...)` i `Int(...)` zostaja skrotem funkcji `to_integer` (`support.function.rql`), a `INT(...)` dostaje kolor typu, tak jak w lekserze, gdzie nie jest juz wywolaniem.
-- Slowo kluczowe `LOOP`/`loop` w `DECLARE` (RetractorDB #659): zrodlo zawijane zawsze, takze przy `--until-eof`.
-- Typ `RATIONAL`/`Rational` podswietlany w planie RQL (zakres `storage.type.rql`), nie tylko w deskryptorach: jawny typ zmiennej `VAR NAZWA : TYP = literal` (RetractorDB #546).
-- Jawny typ w deklaracji `LET NAZWA : TYP = literal` i `VAR NAZWA : TYP = literal` (RetractorDB #546, #547): `:` ma zakres `keyword.operator.rql`, typ dozwolony w RQL (`INTEGER`, `UINT`, `FLOAT`, `DOUBLE`, `RATIONAL` w formie wielkimi literami lub z wielkiej litery) ma zakres `storage.type.rql`, a kazdy inny wyraz w tym miejscu (np. `STRING`, `BYTE`, `integer`) ma zakres `invalid.illegal.rql`.
+### Added
+
+- Short forms from RetractorDB: `BFILE`/`bfile` (= `BINFILE`) and `TFILE`/`tfile` (= `TEXTFILE`) as keywords, and `INT` (= `INTEGER`) as a type - in `DECLARE` and in the explicit `LET`/`VAR` type. Only upper-case `INT` is a type: `int(...)` and `Int(...)` remain the short form of the `to_integer` function.
+- The `LOOP`/`loop` keyword in `DECLARE` (RetractorDB #659): the source always wraps around, also with `--until-eof`.
+- Explicit types in `LET NAME : TYPE = literal` and `VAR NAME : TYPE = literal` (RetractorDB #546, #547): `:` has the `keyword.operator.rql` scope, a type allowed in RQL (`INTEGER`, `UINT`, `FLOAT`, `DOUBLE`, `RATIONAL`, upper case or capitalised) has the `storage.type.rql` scope, and any other word in that position (e.g. `STRING`, `BYTE`, `integer`) has the `invalid.illegal.rql` scope.
+- `RATIONAL`/`Rational` is highlighted as a type in RQL plans as well, not only in descriptors.
 
 ## [0.0.10]
 
-- Dodano slowa kluczowe `VAR`/`var` i `SET`/`set` dla zmiennych planu RetractorDB #531: nazwa w deklaracji `VAR NAZWA = wartosc` ma zakres `variable.other.readwrite.rql`, a `SET` w akcji `RULE ... DO SET ?NAZWA = wyrazenie` ma zakres `keyword.rql`.
-- Odwolanie `?NAZWA` ma jeden zakres `variable.other.constant.rql` dla stalych `LET` i zmiennych `VAR` (wspolny znacznik `?`, decyzja D5 w #531); stala od zmiennej odroznia tylko zakres nazwy w deklaracji.
+### Added
+
+- The `VAR`/`var` and `SET`/`set` keywords for plan variables (RetractorDB #531): the name in `VAR NAME = value` has the `variable.other.readwrite.rql` scope, and `SET` in `RULE ... DO SET ?NAME = expression` has the `keyword.rql` scope.
+- Plan variable colors in the suggested light and dark palette.
+
+### Changed
+
+- The reference `?NAME` has one scope, `variable.other.constant.rql`, for `LET` constants and `VAR` variables (they share the `?` marker); a constant and a variable are told apart only by the scope of the name in the declaration.
 
 ## [0.0.9]
 
-- Dodano slowo kluczowe `LET`/`let` i stale nazwane RetractorDB #440: nazwa w deklaracji `LET NAZWA = wartosc` oraz odwolanie `?NAZWA` maja zakres `variable.other.constant.rql`.
-- Samotne `?`, `?` ze spacja przed nazwa oraz `?` z nazwa niedozwolona w RQL (z `$` albo zaczynajaca sie od cyfry) maja zakres `invalid.illegal.rql`; `?` w napisie i komentarzu pozostaje napisem lub komentarzem.
+### Added
+
+- The `LET`/`let` keyword and named constants (RetractorDB #440): the name in `LET NAME = value` and the reference `?NAME` have the `variable.other.constant.rql` scope.
+- Invalid references - a lone `?`, `?` followed by a space, and `?` with a name not allowed in RQL (containing `$` or starting with a digit) - have the `invalid.illegal.rql` scope; `?` in a string or comment stays part of the string or comment.
+- Named constant colors in the suggested light and dark palette.
 
 ## [0.0.8]
 
-- Wydzielono `AND`, `OR` i `NOT` do zakresu `keyword.operator.logical.rql`, aby umozliwic osobny kolor operatorow logicznych.
+### Changed
+
+- `AND`, `OR` and `NOT` moved to their own `keyword.operator.logical.rql` scope, so logical operators can have a separate color.
+- The README describes separate colors for commands, types, logical operators and strings in light and dark themes.
 
 ## [0.0.7]
 
-- Dodano `TIMEOUT` i osobny kontekst deskryptorow z `TYPE`, `REF`, `RETMEMORY` oraz `RATIONAL`.
-- Poprawiono podswietlanie sciezek `REF "..."`, podwojonych apostrofow i zagniezdzonych komentarzy blokowych.
-- Uzupelniono operatory i liczby, w tym `.5`, `5.` oraz tokeny z wykladnikiem `E`.
-- Poprawiono komentarze `# ` w deskryptorach i identyfikatory zawierajace `$`.
-- Agregatory przyrostkowe oznaczono jako przestarzale; usunieto `CACHE` i `NOCACHE` z listy slow kluczowych.
-- Uaktualniono opis funkcji skalarnych i skladni komentarzy w README.
+### Added
+
+- `TIMEOUT` and a separate descriptor context with `TYPE`, `REF`, `RETMEMORY` and `RATIONAL`.
+- More operators and numbers, including `.5`, `5.` and tokens with an `E` exponent.
+
+### Fixed
+
+- Highlighting of `REF "..."` paths, doubled apostrophes and nested block comments.
+- `# ` comments in descriptors and identifiers containing `$`.
+
+### Changed
+
+- Suffix aggregators are marked as deprecated; `CACHE` and `NOCACHE` removed from the keyword list.
+- Updated description of scalar functions and comment syntax in the README.
 
 ## [0.0.6]
 
-- Rodzaje źródeł `DECLARE`: słowa kluczowe `BINFILE`, `TEXTFILE` i `DEVICE` (retractordb #346).
-- `FILE` w `DECLARE` zaraz po interwale oznaczony zakresem `invalid.deprecated`; `FILE` w `SELECT` bez zmian.
-- `DEVICE` i `TEXTSOURCE` usunięte z profili pamięci (nie są profilami `STORAGE`); `TEXTSOURCE` zostaje jako typ w plikach `.desc`.
-- Initial release
+### Added
+
+- `DECLARE` source kinds: the `BINFILE`, `TEXTFILE` and `DEVICE` keywords (RetractorDB #346).
+
+### Changed
+
+- `FILE` in `DECLARE` right after the interval has the `invalid.deprecated` scope; `FILE` in `SELECT` is unchanged.
+- `DEVICE` and `TEXTSOURCE` removed from the storage profiles (they are not `STORAGE` profiles); `TEXTSOURCE` stays as a type in `.desc` files.
+
+## [0.0.2]
+
+### Added
+
+- The keywords `DISPOSABLE`, `ONESHOT`, `HOLD`, `ROTATION`, `TO`, `NOT`.
+- The `isnull` function.
+
+### Fixed
+
+- Removed tokens that did not exist in the grammar at the time (`RATIONAL`, `REF`, `RETMEMORY`).
+- The comment regular expression no longer requires the start of a line.
+
+## [0.0.1]
+
+- First release with basic RQL syntax highlighting.

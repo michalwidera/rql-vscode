@@ -85,7 +85,7 @@ class EditorSurface {
   }
 
   reveal() {
-    if (this.surface) this.surface.reveal();
+    this.panel.reveal(undefined, true);
   }
 
   close() {

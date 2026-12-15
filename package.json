@@ -1,15 +1,39 @@
 {
   "publisher": "michalwidera",
   "name": "rql",
-  "displayName": "RQL Code HighLight",
-  "description": "Syntax Highlight for RQL Queries",
+  "displayName": "RetractorDB RQL",
+  "description": "Syntax highlighting and query plan preview for RetractorDB RQL",
   "version": "0.1.0",
+  "license": "MIT",
+  "icon": "images/icon.png",
+  "author": {
+    "name": "Michal Widera"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/michalwidera/rql-vscode.git"
+  },
+  "bugs": {
+    "url": "https://github.com/michalwidera/rql-vscode/issues"
+  },
+  "homepage": "https://github.com/michalwidera/rql-vscode#readme",
+  "keywords": [
+    "rql",
+    "retractordb",
+    "stream processing",
+    "query plan",
+    "syntax highlighting"
+  ],
   "engines": {
     "vscode": "^1.81.0"
   },
   "categories": [
-    "Programming Languages"
+    "Programming Languages",
+    "Visualization"
   ],
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
   "main": "./extension.js",
   "extensionKind": ["workspace"],
   "activationEvents": [
@@ -19,7 +43,7 @@
   "contributes": {
     "languages": [{
       "id": "rql",
-      "aliases": ["rql", "rql"],
+      "aliases": ["RQL", "rql"],
       "extensions": [".rql",".desc"],
       "configuration": "./language-configuration.json"
     }],

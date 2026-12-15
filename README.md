@@ -1,130 +1,129 @@
-# RQL Code HighLight
+# RetractorDB RQL
 
-Rozszerzenie VS Code dodające podświetlanie składni dla języka zapytań **RQL** (RetractorDB Query Language) używanego przez silnik bazy danych [RetractorDB](https://github.com/michalwidera/retractordb).
+**English** | [Polski](README.pl.md)
 
-## Funkcje
+A VS Code extension for **RQL** (RetractorDB Query Language), the query language of the [RetractorDB](https://github.com/michalwidera/retractordb) stream-processing engine. It highlights RQL query plans (`.rql`) and data descriptors (`.desc`) and, when RetractorDB is installed, shows the query plan of a `.rql` file as a drawing next to the editor.
 
-Rozszerzenie obsługuje pliki `.rql` oraz `.desc` i podświetla:
+## Features
 
-| Kategoria | Przykłady |
+The extension handles `.rql` and `.desc` files and highlights:
+
+| Category | Examples |
 |---|---|
-| Słowa kluczowe | `SELECT`, `DECLARE`, `RULE`, `FROM`, `STREAM`, `WHEN`, `DO`, `DUMP` |
-| Rodzaje źródeł `DECLARE` | `BINFILE` (skrót `BFILE`), `TEXTFILE` (skrót `TFILE`), `DEVICE`, opcje `TIMEOUT` i `LOOP` |
-| Formy przestarzałe | `FILE` w `DECLARE` zaraz po interwale oraz agregatory przyrostkowe (`s.min`, `s.max`, `s.avg`, `s.sumc`) - zakres `invalid.deprecated` |
-| Dyrektywy kompilatora | `STORAGE`, `ROTATION`, `SUBSTRAT` |
-| Stałe nazwane | `LET` jako słowo kluczowe; nazwa w deklaracji `LET NAZWA = wartość` i odwołanie `?NAZWA` - zakres `variable.other.constant.rql` |
-| Zmienne planu | `VAR` i `SET` jako słowa kluczowe; nazwa w deklaracji `VAR NAZWA = wartość` - zakres `variable.other.readwrite.rql`; odwołanie `?NAZWA`, także po `DO SET`, ma ten sam zakres co odwołanie do stałej |
-| Błędne odwołania do stałej lub zmiennej | samotne `?`, `? NAZWA` ze spacją, `?A$B`, `?1` - zakres `invalid.illegal.rql` |
-| Operatory logiczne | `AND`, `OR`, `NOT` - osobny zakres `keyword.operator.logical.rql` |
-| Pozostałe operatory | `=`, `!=`, `<`, `<=`, `>`, `>=`, `+`, `-`, `*`, `/`, `~`, `^`, `#`, `&`, `%`, `@`, `$`, `:` |
-| Typy danych | `INTEGER` (skrót `INT`, tylko wielkimi literami - `int` i `Int` to skrót funkcji `to_integer`), `FLOAT`, `DOUBLE`, `STRING`, `BYTE`, `CHAR`, `UINT`, `RATIONAL` (w planie tylko w adnotacji `VAR NAZWA : RATIONAL = ...`, w deskryptorach jako typ pola) |
-| Polecenia deskryptorów | `TYPE`, `REF`, `RETENTION`, `RETMEMORY` wewnątrz `{ ... }` |
-| Profile pamięci | `MEMORY`, `DIRECT`, `POSIX`, `POSIXSHD`, `GENERIC` (oraz typ `TEXTSOURCE` w plikach `.desc`) |
-| Agregatory | `MIN`, `MAX`, `AVG`, `SUMC` |
-| Funkcje wbudowane | `Sqrt`, `Ceil`, `Floor`, `Abs`, `round`, `trunc`, `sin`, `cos`, `exp`, `tan`, `log`, `log2`, `isnull`, `null2zero`, `IsZero`, `IsNonZero`, `Length`, `to_integer`, `to_float`, `to_double`, `to_string`; skróty `int`, `float`, `real`, `str` |
+| Keywords | `SELECT`, `DECLARE`, `RULE`, `FROM`, `STREAM`, `WHEN`, `DO`, `DUMP` |
+| `DECLARE` source kinds | `BINFILE` (short form `BFILE`), `TEXTFILE` (short form `TFILE`), `DEVICE`, options `TIMEOUT` and `LOOP` |
+| Deprecated forms | `FILE` in `DECLARE` right after the interval, and suffix aggregators (`s.min`, `s.max`, `s.avg`, `s.sumc`) - scope `invalid.deprecated` |
+| Compiler directives | `STORAGE`, `ROTATION`, `SUBSTRAT` |
+| Named constants | `LET` as a keyword; the name in `LET NAME = value` and the reference `?NAME` - scope `variable.other.constant.rql` |
+| Plan variables | `VAR` and `SET` as keywords; the name in `VAR NAME = value` - scope `variable.other.readwrite.rql`; the reference `?NAME`, also after `DO SET`, has the same scope as a constant reference |
+| Invalid constant or variable references | a lone `?`, `? NAME` with a space, `?A$B`, `?1` - scope `invalid.illegal.rql` |
+| Logical operators | `AND`, `OR`, `NOT` - a separate scope `keyword.operator.logical.rql` |
+| Other operators | `=`, `!=`, `<`, `<=`, `>`, `>=`, `+`, `-`, `*`, `/`, `~`, `^`, `#`, `&`, `%`, `@`, `$`, `:` |
+| Data types | `INTEGER` (short form `INT`, upper case only - `int` and `Int` are the short form of the `to_integer` function), `FLOAT`, `DOUBLE`, `STRING`, `BYTE`, `CHAR`, `UINT`, `RATIONAL` (in a plan only in the annotation `VAR NAME : RATIONAL = ...`, in descriptors as a field type) |
+| Descriptor commands | `TYPE`, `REF`, `RETENTION`, `RETMEMORY` inside `{ ... }` |
+| Storage profiles | `MEMORY`, `DIRECT`, `POSIX`, `POSIXSHD`, `GENERIC` (and the `TEXTSOURCE` type in `.desc` files) |
+| Aggregators | `MIN`, `MAX`, `AVG`, `SUMC` |
+| Built-in functions | `Sqrt`, `Ceil`, `Floor`, `Abs`, `round`, `trunc`, `sin`, `cos`, `exp`, `tan`, `log`, `log2`, `isnull`, `null2zero`, `IsZero`, `IsNonZero`, `Length`, `to_integer`, `to_float`, `to_double`, `to_string`; short forms `int`, `float`, `real`, `str` |
 
-Dodatkowo obsługiwane są:
+The extension also handles:
 
-- komentarze liniowe `//`; w RQL komentarzem `#` jest cały wiersz, którego pierwszym niebiałym znakiem jest `#`, a w deskryptorach `# ` może zaczynać komentarz także po poleceniu
-- zagnieżdżone komentarze blokowe `/* ... */`
-- napisy RQL `'...'` z podwojonym apostrofem `''` oraz ścieżki deskryptorów `REF "..."`
-- liczby całkowite i tokeny zmiennoprzecinkowe, w tym `.5`, `5.` i zapis z wykładnikiem `E`; podświetlanie tokenu nie oznacza, że parser dopuszcza go w każdym miejscu
-- identyfikatory zawierające `$` bez kolorowania ich fragmentów jako słów kluczowych lub liczb
-- odwołania do stałych i zmiennych w każdym miejscu, np. `src@(?STEP, ?WIDTH)`, `src[?LAST-$]`, `-?OFFSET`; `?` wewnątrz napisu lub komentarza pozostaje częścią napisu lub komentarza
-- automatyczne zamykanie nawiasów `()`, `[]`, `{}`
-- automatyczne zamykanie cudzysłowów `'...'`
+- line comments `//`; in RQL a `#` comment is a whole line whose first non-blank character is `#`, while in descriptors `# ` can also start a comment after a command
+- nested block comments `/* ... */`
+- RQL strings `'...'` with a doubled apostrophe `''`, and descriptor paths `REF "..."`
+- integers and floating-point tokens, including `.5`, `5.` and the `E` exponent form; a highlighted token does not mean the parser accepts it in every position
+- identifiers containing `$`, without colouring their parts as keywords or numbers
+- constant and variable references anywhere, e.g. `src@(?STEP, ?WIDTH)`, `src[?LAST-$]`, `-?OFFSET`; a `?` inside a string or comment stays part of the string or comment
+- auto-closing of brackets `()`, `[]`, `{}`
+- auto-closing of quotes `'...'`
 
-## Podgląd planu zapytania
+## Query plan preview
 
-Polecenie **„RQL: Pokaż plan zapytania”** rysuje plan zapytania z pliku `.rql` jako SVG w panelu obok edytora. Jest w menu kontekstowym pliku w Eksploratorze, w menu kontekstowym edytora, w menu karty edytora i w palecie poleceń. Panel podglądu jest jeden na okno i ma tytuł `Plan: <plik>.rql`. Idzie za aktywnym edytorem: po przejściu do innego pliku `.rql` (karta, podział okna, `Ctrl+Tab`) pokazuje plan tego pliku, a edytor innego typu (np. `.desc`) zostawia ostatni plan. Polecenie wywołane na pliku w Eksploratorze przełącza panel na ten plik. Po zmianie pliku skala wraca do 100%.
+The **"RQL: Show query plan"** command draws the query plan of a `.rql` file as SVG in a panel next to the editor. It is in the file context menu in the Explorer, in the editor context menu, in the editor tab menu and in the Command Palette. There is one preview panel per window, titled `Plan: <file>.rql`. It follows the active editor: switching to another `.rql` file (tab, split view, `Ctrl+Tab`) shows the plan of that file, while an editor of another type (e.g. `.desc`) leaves the last plan in place. Running the command on a file in the Explorer switches the panel to that file. After a file switch the zoom returns to 100%.
 
-Rysunek tworzy polecenie `rql2svg`, instalowane razem z `xretractor` w RetractorDB 0.1.15 i nowszych. Panel pokazuje plik zapisany na dysku: odświeża się ok. 300 ms po zapisie w edytorze albo po zmianie pliku z zewnątrz, a nowy przebieg przerywa poprzedni. Niezapisane zmiany w edytorze nie trafiają do rysunku.
+The drawing is made by the `rql2svg` command, installed together with `xretractor` in RetractorDB 0.1.15 and later. The panel shows the file as saved on disk: it refreshes about 300 ms after a save in the editor or an external change of the file, and a new run cancels the previous one. Unsaved changes in the editor are not drawn.
 
-| Wynik `rql2svg` | Panel |
+| `rql2svg` result | Panel |
 |---|---|
-| kod 0 | rysunek planu |
-| kod 1 | rysunek i pod nim zwinięta lista „Ostrzeżenia kontroli (N)”, rozwijana kliknięciem |
-| kod 2, limit 30 s, brak programu | ostatni poprawny rysunek i nad nim pasek z błędem (np. błąd składni w trakcie edycji); poprawka pliku usuwa pasek |
+| exit code 0 | the plan drawing |
+| exit code 1 | the drawing with a collapsed "Check warnings (N)" list below it, expanded with a click |
+| exit code 2, 30 s time limit, program missing | the last valid drawing with an error bar above it (e.g. a syntax error while editing); fixing the file removes the bar |
 
-**Przyciski w prawym górnym rogu podglądu** (pasek tytułu karty „Plan: …”, widoczne tylko przy aktywnym podglądzie) zmieniają ustawienia `rql.preview.*`, a ikona pokazuje bieżący stan:
+**Buttons in the top right corner of the preview** (the title bar of the "Plan: …" tab, visible only while the preview is active) change the `rql.preview.*` settings, and the icon shows the current state:
 
-| Przycisk | Kliknięcie | Ikony |
+| Button | Click | Icons |
 |---|---|---|
-| Kolory | według motywu VS Code → jasny → ciemny → według motywu | półkole (według motywu), puste koło (jasny), pełne koło (ciemny) |
-| Kolory akcentu | z kolorami ↔ mono | paleta (z kolorami), wiadro farby (mono) |
-| Rodzaj rysunku | plan → karty pól i reguł → sam alfabet → plan | hierarchia (plan), karta (karty), `Aa` (alfabet) |
-| Język PL\|EN | polski ↔ angielski | glob (stan w podpowiedzi przycisku) |
+| Colors | follow the VS Code theme → light → dark → follow the theme | half circle (follow the theme), empty circle (light), filled circle (dark) |
+| Accent colors | with colors ↔ mono | palette (with colors), paint bucket (mono) |
+| Drawing kind | plan → field and rule cards → alphabet only → plan | hierarchy (plan), card (cards), `Aa` (alphabet) |
+| Language PL\|EN | Polish ↔ English | globe (the state is in the button tooltip) |
 
-Ustawienie zmienia się tam, gdzie jest określone (obszar roboczy), a jeśli nigdzie - w ustawieniach użytkownika. W palecie poleceń to samo daje „RQL: Wariant podglądu planu…”.
+A setting is changed where it is defined (workspace), and if it is defined nowhere, in the user settings. In the Command Palette, "RQL: Plan preview variant…" does the same.
 
-**Miejsce podglądu: karta edytora albo panel dolny.** Domyślnie podgląd jest kartą obok edytora. Ostatni przycisk w pasku tytułu karty (ikona układu z panelem dolnym, „Przenieś podgląd planu do panelu dolnego”) przenosi go do widoku „Plan” w panelu dolnym, obok Terminal, Problems i Output. Nazwa pliku jest wtedy obok tytułu widoku, a te same przyciski kolorów, mono i rodzaju rysunku są w pasku widoku. Ostatni przycisk widoku (ikona okna, „Przenieś podgląd planu do edytora”) przywraca kartę. Przyciski zapisują ustawienie `rql.preview.location` (`editor` albo `panel`), więc miejsce zostaje zapamiętane; to samo dają polecenia palety i zmiana ustawienia ręcznie. Widok w panelu dolnym idzie za aktywnym edytorem `.rql` tak samo jak karta, a dodatkowo można go przeciągnąć za nagłówek na pasek boczny albo drugi pasek boczny, jak każdy widok VS Code. Karty edytora VS Code nie pozwala przeciągnąć do panelu dolnego, dlatego służy do tego przycisk. Po przeniesieniu skala wraca do 100%. Widok w panelu jest widoczny tylko wtedy, gdy wybrano to miejsce i podgląd jest dostępny.
+**Preview location: editor tab or bottom panel.** By default the preview is a tab next to the editor. The last button in the tab title bar (the layout icon with a bottom panel, "Move the plan preview to the bottom panel") moves it to the "Plan" view in the bottom panel, next to Terminal, Problems and Output. The file name is then shown next to the view title, and the same color, mono and drawing-kind buttons are in the view toolbar. The last button of the view (the window icon, "Move the plan preview to the editor") brings the tab back. The buttons write the `rql.preview.location` setting (`editor` or `panel`), so the location is remembered; the palette commands and a manual change of the setting do the same. The view in the bottom panel follows the active `.rql` editor just like the tab, and it can also be dragged by its header to the side bar or the secondary side bar, like any VS Code view. VS Code does not let an editor tab be dragged to the bottom panel, which is why there is a button for it. After a move the zoom returns to 100%. The panel view is visible only when that location is selected and the preview is available.
 
-**Język (PL|EN).** Ustawienie `rql.language` (`auto`, `pl`, `en`, domyślnie `auto`) wybiera język tekstów, które rozszerzenie wypisuje w trakcie działania: panel podglądu, komunikaty w kanale wyjścia „RQL” i listy wyboru. `auto` daje polski przy polskim języku VS Code i angielski przy każdym innym. Przycisk z globem w pasku podglądu przełącza polski ↔ angielski, a polecenie palety „RQL: Język tekstów rozszerzenia…” pozwala wrócić do `auto`. Nazwy poleceń, podpowiedzi przycisków i opisy ustawień VS Code wybiera tylko według swojego języka wyświetlania (`Configure Display Language`), więc ustawienie ich nie zmienia: przy angielskim VS Code są po angielsku, przy polskim (polska paczka językowa) po polsku. Ostrzeżenia i błędy `rql2svg` i `xretractor` są w języku tych programów.
+**Language (PL|EN).** The `rql.language` setting (`auto`, `pl`, `en`, default `auto`) selects the language of the texts the extension writes while running: the preview panel, messages in the "RQL" output channel and pick lists. `auto` gives Polish when VS Code is in Polish and English for any other language. The globe button in the preview toolbar switches Polish ↔ English, and the palette command "RQL: Language of the extension texts…" lets you go back to `auto`. VS Code chooses command names, button tooltips and setting descriptions only by its display language (`Configure Display Language`), so this setting does not change them: with English VS Code they are in English, with Polish VS Code (Polish language pack) in Polish. Warnings and errors from `rql2svg` and `xretractor` are in the language of those programs.
 
-**Obsługa rysunku myszą i klawiaturą.** Kółko myszy skaluje rysunek wokół kursora (od 0,1× do 20×), przeciąganie lewym przyciskiem go przesuwa, a dwuklik albo klawisz `0` wraca do 100%; klawisze `+` i `-` też skalują. Rysunek zmienia rozmiar zamiast być powiększany jak obraz, więc zostaje ostry. Skala, przesunięcie i rozwinięcie listy ostrzeżeń zostają po odświeżeniu panelu.
+**Mouse and keyboard.** The mouse wheel zooms the drawing around the cursor (from 0.1× to 20×), dragging with the left button pans it, and a double-click or the `0` key returns to 100%; the `+` and `-` keys also zoom. The drawing is resized rather than magnified like a bitmap, so it stays sharp. Zoom, pan and the expanded state of the warnings list survive a panel refresh.
 
-**Warunek dostępności.** Przy aktywacji i po zmianie ustawień ścieżek rozszerzenie sprawdza `xretractor -h` i `rql2svg --version` (co najmniej 0.1.15). Gdy czegoś brakuje, polecenie i pozycje menu się nie pokazują, kolorowanie składni działa jak dotąd, a przyczyna trafia jednym wierszem do kanału wyjścia **RQL** (`View` → `Output` → `RQL`), bez okien błędów. Starszy RetractorDB bez `rql2svg` daje wiersz z prośbą o aktualizację. Python nie jest potrzebny: `rql2svg` jest samodzielnym programem.
+**Availability.** On activation and after a change of the path settings the extension checks `xretractor -h` and `rql2svg --version` (0.1.15 or later). When something is missing, the command and menu items are hidden, syntax highlighting works as before, and the reason goes as one line to the **RQL** output channel (`View` → `Output` → `RQL`), without error pop-ups. An older RetractorDB without `rql2svg` gives a line asking for an update. Python is not needed: `rql2svg` is a standalone program.
 
-**Windows, WSL i kontenery.** RetractorDB działa w Linuksie (natywnie albo w WSL2), nie w Windows. Rozszerzenie jest typu `workspace`, więc w oknie VS Code połączonym z WSL (`WSL: Connect to WSL`), z kontenerem (Dev Containers) albo przez SSH działa po tamtej stronie i uruchamia `xretractor` i `rql2svg` z tamtego systemu. Rozszerzenie trzeba zainstalować w tym środowisku (w panelu rozszerzeń: `Install in WSL: ...` albo `Install in Dev Container: ...`), a kontener musi mieć zainstalowany RetractorDB. W oknie lokalnym Windows podgląd jest niedostępny i rozszerzenie niczego nie uruchamia. Starszą kopię rozszerzenia (0.0.x) zainstalowaną lokalnie w Windows trzeba odinstalować (panel rozszerzeń, `@installed rql`, sekcja **Local - Installed**): przy tym samym identyfikatorze VS Code uruchamia kopię lokalną, a kopia 0.1.0 w WSL lub kontenerze jest wtedy pomijana - kolorowanie działa, ale podglądu nie ma. Po odinstalowaniu kopii lokalnej zainstaluj 0.1.0 w WSL lub kontenerze ponownie, jeśli zniknęła.
+**Windows, WSL and containers.** RetractorDB runs on Linux (natively or in WSL2), not on Windows. The extension is a `workspace` extension, so in a VS Code window connected to WSL (`WSL: Connect to WSL`), to a container (Dev Containers) or over SSH it runs on that side and starts `xretractor` and `rql2svg` from that system. The extension has to be installed in that environment (in the Extensions view: `Install in WSL: ...` or `Install in Dev Container: ...`), and the container must have RetractorDB installed. In a local Windows window the preview is unavailable and the extension starts nothing. An older copy of the extension (0.0.x) installed locally on Windows has to be uninstalled (Extensions view, `@installed rql`, section **Local - Installed**): with the same identifier VS Code runs the local copy and skips version 0.1.0 in WSL or the container - highlighting works, but there is no preview. After uninstalling the local copy, install 0.1.0 in WSL or the container again if it has disappeared.
 
-### Ustawienia
+### Settings
 
-| Ustawienie | Domyślnie | Znaczenie |
+| Setting | Default | Meaning |
 |---|---|---|
-| `rql.preview.xretractorPath` | puste (`xretractor` z `PATH`) | ścieżka do `xretractor`; trafia do `rql2svg` przez zmienną `RQL2SVG_XRETRACTOR` |
-| `rql.preview.rql2svgPath` | puste | ścieżka do `rql2svg`; puste: `rql2svg` z katalogu `xretractor` z poprzedniego ustawienia, potem z `PATH` |
-| `rql.preview.view` | `plan` | rodzaj rysunku: `plan` - plan przepływu ze stanem, O/W i literami portów; `cards` - z kartami pól i reguł (`--cards`); `alphabet` - sam alfabet przepływu (`--alphabet`) |
-| `rql.preview.colors` | `auto` | `auto` - według trybu VS Code: ciemny (`--invert`, biel na czarnej płycie) przy ciemnym motywie i ciemnym wysokim kontraście, jasny przy jasnym motywie i jasnym wysokim kontraście, z przerysowaniem po zmianie motywu; `light`, `dark` - zawsze ten wariant |
-| `rql.preview.mono` | `false` | rysunek bez kolorów akcentu (`--mono`); łączy się z wariantem jasnym i ciemnym oraz z każdym rodzajem rysunku |
+| `rql.language` | `auto` | language of the texts written while running: `auto` - follow the VS Code display language (Polish for `pl`, English for any other); `pl`; `en` |
+| `rql.preview.xretractorPath` | empty (`xretractor` from `PATH`) | path to `xretractor`; passed to `rql2svg` through the `RQL2SVG_XRETRACTOR` variable |
+| `rql.preview.rql2svgPath` | empty | path to `rql2svg`; empty: `rql2svg` from the directory of `xretractor` in the previous setting, then from `PATH` |
+| `rql.preview.view` | `plan` | drawing kind: `plan` - flow plan with state, O/W and port letters; `cards` - with field and rule cards (`--cards`); `alphabet` - flow alphabet only (`--alphabet`) |
+| `rql.preview.colors` | `auto` | `auto` - follow the VS Code mode: dark (`--invert`, white on a black plate) with a dark theme and dark high contrast, light with a light theme and light high contrast, redrawn after a theme change; `light`, `dark` - always that variant |
+| `rql.preview.mono` | `false` | drawing without accent colors (`--mono`); combines with the light and dark variants and with every drawing kind |
+| `rql.preview.location` | `editor` | where the preview is shown: `editor` - a tab next to the `.rql` editor; `panel` - the "Plan" view in the bottom panel |
 
-VS Code uruchomiony z pulpitu często nie ma `~/.local/bin` w `PATH`; wtedy wystarczy ustawić `rql.preview.xretractorPath` na `~/.local/bin/xretractor` podane pełną ścieżką, a `rql2svg` zostanie znalezione obok. Ustawienia ścieżek mają zakres `machine`: obowiązują tylko w ustawieniach użytkownika lub zdalnej maszyny, więc plik `.vscode/settings.json` w otwartym folderze nie może wskazać innego programu do uruchomienia. Zmiana ustawień działa bez przeładowania okna.
+VS Code started from the desktop often does not have `~/.local/bin` in `PATH`; in that case set `rql.preview.xretractorPath` to the full path of `~/.local/bin/xretractor`, and `rql2svg` will be found next to it. The path settings have `machine` scope: they apply only in user or remote-machine settings, so a `.vscode/settings.json` file in an opened folder cannot point to a different program to run. Changes to the settings take effect without reloading the window.
 
-**Bezpieczeństwo panelu.** SVG trafia do panelu jako obraz `<img src="data:image/svg+xml;base64,...">`, więc skrypty w SVG się nie wykonują. Jedynym skryptem panelu jest skrypt rozszerzenia do skalowania i przesuwania, dopuszczony polityką CSP `default-src 'none'; img-src data:; script-src 'nonce-...'` z jednorazowym nonce; panel nie ma poleceń w linkach ani dostępu do plików. Programy są uruchamiane bez powłoki, z argumentami jako tablica.
+**Panel security.** The SVG goes into the panel as an image `<img src="data:image/svg+xml;base64,...">`, so scripts in the SVG do not run. The only script in the panel is the extension's own zoom and pan script, allowed by the CSP `default-src 'none'; img-src data:; script-src 'nonce-...'` with a one-time nonce; the panel has no command links and no file access. Programs are started without a shell, with arguments passed as an array.
 
-## Wymagania
+## Requirements
 
-- Visual Studio Code w wersji **1.81.0** lub nowszej
-- dla podglądu planu (opcjonalnie): RetractorDB 0.1.15 lub nowszy z poleceniami `xretractor` i `rql2svg`, w Linuksie albo w WSL2 lub kontenerze (zob. [Podgląd planu zapytania](#podgląd-planu-zapytania))
+- Visual Studio Code **1.81.0** or later
+- for the plan preview (optional): RetractorDB 0.1.15 or later with the `xretractor` and `rql2svg` commands, on Linux, in WSL2 or in a container (see [Query plan preview](#query-plan-preview))
 
-## Instalacja
+## Installation
 
-### Metoda 1 — z pliku `.vsix` (zalecana)
+### Method 1 — from the Visual Studio Marketplace (recommended)
 
-1. Pobierz plik `rql-<wersja>.vsix` z sekcji [Releases](../../releases) tego repozytorium.
-
-2. Otwórz VS Code i przejdź do panelu rozszerzeń:
-   - skrót: `Ctrl+Shift+X` (Windows/Linux) lub `Cmd+Shift+X` (macOS)
-
-3. Kliknij ikonę `...` (menu kontekstowe) w prawym górnym rogu panelu rozszerzeń i wybierz:
-   ```
-   Install from VSIX...
-   ```
-
-4. Wskaż pobrany plik `.vsix` i potwierdź instalację.
-
-5. Przeładuj okno VS Code (`Ctrl+Shift+P` → `Developer: Reload Window`).
-
-### Metoda 2 — instalacja z linii poleceń
-
-Jeśli masz zainstalowany interfejs `code` w PATH:
+In the Extensions view (`Ctrl+Shift+X`, on macOS `Cmd+Shift+X`) search for **RetractorDB RQL** and click **Install**. From the command line:
 
 ```bash
-code --install-extension rql-<wersja>.vsix
+code --install-extension michalwidera.rql
 ```
 
-### Metoda 3 — budowanie ze źródeł
+In a window connected to WSL, a container or SSH, VS Code installs the extension on that side (see [Query plan preview](#query-plan-preview)).
 
-**Wariant A — przez `vsce`** (wymaga Node.js v16+ i npm; nie działa w WSL jeśli npm pochodzi z Windows):
+### Method 2 — from a `.vsix` file
+
+A `rql-<version>.vsix` file built with method 3 is installed from the Extensions view: the `...` menu in the top right corner → **Install from VSIX...**, or from the command line:
+
+```bash
+code --install-extension rql-<version>.vsix
+```
+
+After installation reload the window (`Ctrl+Shift+P` → `Developer: Reload Window`).
+
+### Method 3 — build from source
+
+**Option A — with `vsce`** (needs Node.js 22+ and npm; in WSL use a Linux npm, not the one from Windows):
 
 ```bash
 git clone https://github.com/michalwidera/rql-vscode.git
 cd rql-vscode
-npm install -g @vscode/vsce
-vsce package
+npx @vscode/vsce package
 code --install-extension rql-*.vsix
 ```
 
-**Wariant B — przez Python 3** (działa wszędzie, bez zależności):
+**Option B — with Python 3** (works everywhere, no dependencies):
 
 ```bash
 git clone https://github.com/michalwidera/rql-vscode.git
@@ -133,44 +132,52 @@ python3 build.py
 code --install-extension rql-*.vsix
 ```
 
-Skrypt `build.py` jest dołączony do repozytorium i tworzy poprawne archiwum `.vsix` bez żadnych zewnętrznych narzędzi.
+The `build.py` script is part of the repository and creates a valid `.vsix` archive without any external tools.
 
-### Metoda 4 — tryb deweloperski (bez pakowania)
+### Method 4 — development mode (no packaging)
 
-Aby edytować i testować rozszerzenie bez budowania paczki:
+To edit and test the extension without building a package:
 
-1. Sklonuj repozytorium do katalogu `~/.vscode/extensions/`:
+1. Clone the repository into `~/.vscode/extensions/`:
    ```bash
    git clone https://github.com/michalwidera/rql-vscode.git \
        ~/.vscode/extensions/rql-vscode
    ```
 
-2. Przeładuj VS Code (`Ctrl+Shift+P` → `Developer: Reload Window`).
+2. Reload VS Code (`Ctrl+Shift+P` → `Developer: Reload Window`).
 
-## Weryfikacja instalacji
+Alternatively open the repository folder in VS Code and press `F5` to start an Extension Development Host window with the extension loaded.
 
-Otwórz dowolny plik z rozszerzeniem `.rql` lub `.desc`. W prawym dolnym rogu paska stanu VS Code powinno pojawić się `RQL`. Składnia powinna być kolorowana zgodnie z kategorią tokenów.
+The preview logic has unit tests that need only Node.js:
 
-Jeśli kolorowanie nie działa, upewnij się że wybrany motyw kolorystyczny obsługuje zakresy TextMate (`keyword`, `type`, `comment`, `string`, `constant`).
+```bash
+npm test
+```
 
-## Kolory w jasnym i ciemnym motywie
+## Checking the installation
 
-Od wersji **0.0.8** operatory logiczne `AND`, `OR` i `NOT` mają osobny zakres TextMate. Można dzięki temu nadać im kolor różny od poleceń i typów danych. Napisy w apostrofach oraz ścieżki deskryptorów w cudzysłowach także mają własne zakresy. Od wersji **0.0.9** osobny zakres mają również stałe nazwane `LET` i `?NAZWA`, a od wersji **0.0.10** nazwa w deklaracji zmiennej `VAR`.
+Open any file with the `.rql` or `.desc` extension. The VS Code status bar should show `RQL` in the bottom right corner, and the syntax should be coloured by token category.
 
-Gramatyka klasyfikuje tokeny, a konkretne kolory wybiera motyw lub ustawienia VS Code. Wartości `color` w `rql.iro` nie ustawiają kolorów w VS Code. Poniższa paleta wymaga dodania konfiguracji do `settings.json`; instalacja rozszerzenia sama jej nie włącza.
+If highlighting does not work, make sure the selected color theme supports TextMate scopes (`keyword`, `type`, `comment`, `string`, `constant`).
 
-| Kategoria | Zakres TextMate | Jasny motyw | Ciemny motyw |
+## Colors in light and dark themes
+
+The logical operators `AND`, `OR` and `NOT` have their own TextMate scope, so they can be given a color different from commands and data types. Strings in apostrophes and descriptor paths in double quotes also have their own scopes, and so do the named constants `LET` and `?NAME` and the name in a `VAR` declaration.
+
+The grammar classifies tokens; the actual colors are chosen by the theme or by the VS Code settings. The `color` values in `rql.iro` do not set colors in VS Code. The palette below needs a configuration added to `settings.json`; installing the extension does not turn it on.
+
+| Category | TextMate scope | Light theme | Dark theme |
 |---|---|---|---|
-| Polecenia, np. `SELECT`, `DECLARE` | `keyword.rql` | `#A31515` - ciemnoczerwony | `#F48771` - jasnoczerwony |
-| Typy, np. `INTEGER`, `BYTE`, `STRING` | `storage.type.rql` | `#006B75` - ciemny turkus | `#4EC9B0` - jasny turkus |
-| Operatory logiczne `AND`, `OR`, `NOT` | `keyword.operator.logical.rql` | `#795E00` - ochra | `#DCDCAA` - jasnożółty |
-| Napisy `'...'` oraz ścieżki `REF "..."` | `string.quoted.single.rql`, `string.quoted.double.rql` | `#7A3E9D` - ciemnofioletowy | `#CE9FF2` - jasnofioletowy |
-| Stałe nazwane: nazwa po `LET` i `?NAZWA` | `variable.other.constant.rql` | `#0451A5` - ciemnoniebieski | `#4FC1FF` - jasnoniebieski |
-| Zmienne planu: nazwa po `VAR` | `variable.other.readwrite.rql` | `#A0007A` - ciemnoróżowy | `#FF8AD8` - jasnoróżowy |
+| Commands, e.g. `SELECT`, `DECLARE` | `keyword.rql` | `#A31515` - dark red | `#F48771` - light red |
+| Types, e.g. `INTEGER`, `BYTE`, `STRING` | `storage.type.rql` | `#006B75` - dark teal | `#4EC9B0` - light teal |
+| Logical operators `AND`, `OR`, `NOT` | `keyword.operator.logical.rql` | `#795E00` - ochre | `#DCDCAA` - light yellow |
+| Strings `'...'` and paths `REF "..."` | `string.quoted.single.rql`, `string.quoted.double.rql` | `#7A3E9D` - dark purple | `#CE9FF2` - light purple |
+| Named constants: the name after `LET` and `?NAME` | `variable.other.constant.rql` | `#0451A5` - dark blue | `#4FC1FF` - light blue |
+| Plan variables: the name after `VAR` | `variable.other.readwrite.rql` | `#A0007A` - dark pink | `#FF8AD8` - light pink |
 
-Paletę sprawdzono dla `Light 2026`, `Dark 2026`, `Light Modern`, `Dark Modern`, `Light+` i `Dark+`. Kontrast wszystkich sześciu kategorii względem tła edytora tych motywów przekracza 6:1. Ciemny turkus w jasnym motywie zastępuje jaskrawy `#33FFFF`, który jest słabo widoczny na białym tle.
+The palette was checked with `Light 2026`, `Dark 2026`, `Light Modern`, `Dark Modern`, `Light+` and `Dark+`. The contrast of all six categories against the editor background of these themes exceeds 6:1. The dark teal in the light theme replaces the bright `#33FFFF`, which is hard to see on a white background.
 
-Otwórz **Preferences: Open User Settings (JSON)** i dodaj poniższą konfigurację. W WSL można użyć **Preferences: Open Remote Settings (JSON)**. Jeśli `editor.tokenColorCustomizations` już istnieje, połącz wpisy z obecną konfiguracją.
+Open **Preferences: Open User Settings (JSON)** and add the configuration below. In WSL you can use **Preferences: Open Remote Settings (JSON)**. If `editor.tokenColorCustomizations` already exists, merge the entries with the existing configuration.
 
 ```json
 {
@@ -235,86 +242,39 @@ Otwórz **Preferences: Open User Settings (JSON)** i dodaj poniższą konfigurac
 }
 ```
 
-Reguły wybierają paletę według nazwy motywu: `Light` lub `light` dla jasnej i `Dark` lub `dark` dla ciemnej. Dodatkowo wymieniono kilka ciemnych motywów bez tych słów w nazwie. Motywy niepasujące do żadnego wpisu zachowują własną paletę; aby zastosować powyższe kolory, dopisz ich nazwę w odpowiedniej grupie. Kolory zmieniają się wraz z wyborem pasującego motywu, bez ponownego budowania rozszerzenia. Szczegóły opisuje [dokumentacja konfiguracji motywów VS Code](https://code.visualstudio.com/docs/configure/themes#_editor-syntax-highlighting).
+The rules pick the palette by the theme name: `Light` or `light` for the light palette and `Dark` or `dark` for the dark one. A few dark themes without these words in their names are listed as well. Themes that match no entry keep their own palette; to apply the colors above, add the theme name to the matching group. The colors change together with the selection of a matching theme, without rebuilding the extension. See the [VS Code theme documentation](https://code.visualstudio.com/docs/configure/themes#_editor-syntax-highlighting) for details.
 
-Zakres `invalid.illegal.rql` dla błędnych odwołań `?` koloruje sam motyw - większość motywów wyróżnia go bez dodatkowej konfiguracji.
+The `invalid.illegal.rql` scope for invalid `?` references is coloured by the theme itself - most themes highlight it without extra configuration.
 
-Kolorowanie napisów, np. `'dane.txt'`, dotyczy literałów tekstowych. Nazwy pól zadeklarowanych jako `STRING` nadal mają zakres `variable.other.rql`, tak jak pozostałe identyfikatory. Rozróżnianie ich według typu wymagałoby dodania analizy semantycznej do rozszerzenia.
+String colouring, e.g. `'data.txt'`, applies to text literals. The names of fields declared as `STRING` still have the `variable.other.rql` scope, like other identifiers. Distinguishing them by type would need semantic analysis in the extension.
 
-## Aktualizacja gramatyki
+## Updating the grammar
 
-Gramatyka jest utrzymywana w pliku `syntaxes/rql.iro` (format [Iro](https://eeyo.io/iro/)) i synchronizowana z `RQL.g4` oraz `DESC.g4` projektu RetractorDB. Nazwy funkcji skalarnych pochodzą z `src/include/rqlFunctions.hpp`. Wygenerowany plik `syntaxes/rql.tmLanaguage` jest gotowy do użycia bez dodatkowych kroków. Deskryptory mają osobny kontekst podświetlania wewnątrz `{ ... }`.
+The grammar is maintained in `syntaxes/rql.iro` ([Iro](https://eeyo.io/iro/) format) and kept in sync with `RQL.g4` and `DESC.g4` of the RetractorDB project. The scalar function names come from `src/include/rqlFunctions.hpp`. The generated `syntaxes/rql.tmLanaguage` file is ready to use without extra steps. Descriptors have a separate highlighting context inside `{ ... }`.
 
-Aby przeregenerować `tmLanguage` po zmianie `rql.iro`:
+To regenerate the `tmLanguage` file after changing `rql.iro`:
 
 ```bash
-./build.sh install-iro   # instalacja gotowego wydania CLI
-./build.sh compile-iro   # eksport syntaxes/rql.iro do syntaxes/rql.tmLanaguage
+./build.sh install-iro   # install a prebuilt CLI release
+./build.sh compile-iro   # export syntaxes/rql.iro to syntaxes/rql.tmLanaguage
 ```
 
-`compile-iro` szuka polecenia `iro` w `PATH`, a następnie w katalogu instalatora (`IRO_INSTALL_DIR`, domyślnie `~/.local/bin`). Sprawdza wynik kompilacji przed zastąpieniem używanej gramatyki. W razie braku CLI wskazuje polecenie instalacji.
+`compile-iro` looks for the `iro` command in `PATH` and then in the installer directory (`IRO_INSTALL_DIR`, default `~/.local/bin`). It checks the compilation result before replacing the grammar in use. If the CLI is missing, it prints the installation command.
 
-Alternatywnie można wkleić plik do [Iro online](https://eeyo.io/iro/), wybrać eksport **TextMate** i zapisać wynik jako `syntaxes/rql.tmLanaguage`.
+Alternatively, paste the file into [Iro online](https://eeyo.io/iro/), choose the **TextMate** export and save the result as `syntaxes/rql.tmLanaguage`.
 
-## Znane problemy
+## Known issues
 
-- Podgląd planu pokazuje plik zapisany na dysku, nie niezapisaną zawartość edytora, i działa tylko dla plików lokalnych (schemat `file`) z rozszerzeniem `.rql`.
-- Nazwa pliku gramatyki (`rql.tmLanaguage`) zawiera literówkę — zachowana dla zgodności wstecznej z `package.json`.
-- Oznaczanie przestarzałego `DECLARE ... FILE` wymaga interwału i `FILE` w tym samym fizycznym wierszu.
-- Nazwa stałej po `LET` jest oznaczana tylko wtedy, gdy stoi w tym samym fizycznym wierszu co `LET`. Rozszerzenie nie sprawdza, czy stała `?NAZWA` została zadeklarowana - robi to dopiero parser RetractorDB.
-- Nazwa zmiennej po `VAR` jest oznaczana tylko wtedy, gdy stoi w tym samym fizycznym wierszu co `VAR`. Odwołanie `?NAZWA` ma jeden zakres dla stałych `LET` i zmiennych `VAR`: gramatyka TextMate nie zna deklaracji, więc oba rodzaje odróżnia tylko zakres nazwy w deklaracji.
+- The plan preview shows the file saved on disk, not unsaved editor content, and works only for local files (`file` scheme) with the `.rql` extension.
+- The grammar file name (`rql.tmLanaguage`) contains a typo - kept for backward compatibility with `package.json`.
+- Marking the deprecated `DECLARE ... FILE` needs the interval and `FILE` on the same physical line.
+- The constant name after `LET` is marked only when it is on the same physical line as `LET`. The extension does not check whether the constant `?NAME` was declared - the RetractorDB parser does that.
+- The variable name after `VAR` is marked only when it is on the same physical line as `VAR`. The reference `?NAME` has one scope for `LET` constants and `VAR` variables: a TextMate grammar knows no declarations, so the two kinds are told apart only by the scope of the name in the declaration.
 
-## Historia zmian
+## Release notes
 
-### 0.1.0
+See [CHANGELOG.md](CHANGELOG.md).
 
-- Podgląd planu zapytania jako SVG z `rql2svg` (RetractorDB #681): polecenie „RQL: Pokaż plan zapytania” w menu kontekstowym `.rql`, odświeżanie po zapisie na dysk, dostępne tylko przy `xretractor` z `rql2svg` 0.1.15+. Rozszerzenie ma teraz kod JavaScript (bez zależności npm) i działa po stronie obszaru roboczego (WSL, kontener, SSH).
+## License
 
-### 0.0.11
-
-- Dodano skróty z RetractorDB: `BFILE`/`bfile` (= `BINFILE`) i `TFILE`/`tfile` (= `TEXTFILE`) jako słowa kluczowe oraz `INT` (= `INTEGER`) jako typ - w `DECLARE` i w jawnym typie `LET`/`VAR`. Typem jest tylko `INT` wielkimi literami; `int(...)` i `Int(...)` pozostają skrótem funkcji `to_integer`.
-- Dodano słowo kluczowe `LOOP`/`loop` w `DECLARE` (RetractorDB #659).
-- Dodano jawny typ w deklaracji `LET NAZWA : TYP = literał` i `VAR NAZWA : TYP = literał` (RetractorDB #546, #547): typ dozwolony w RQL ma zakres `storage.type.rql`, każdy inny wyraz w tym miejscu - `invalid.illegal.rql`. `RATIONAL` jest podświetlany jako typ także w planie RQL.
-
-### 0.0.10
-
-- Dodano słowa kluczowe `VAR`/`var` i `SET`/`set` oraz zakres `variable.other.readwrite.rql` dla nazwy w deklaracji `VAR NAZWA = wartość` (RetractorDB #531).
-- Odwołanie `?NAZWA` pozostaje wspólne dla stałych i zmiennych (`variable.other.constant.rql`).
-- Dodano kolory zmiennych planu do palety jasnego i ciemnego motywu.
-
-### 0.0.9
-
-- Dodano słowo kluczowe `LET`/`let` oraz zakres `variable.other.constant.rql` dla nazwy w deklaracji `LET NAZWA = wartość` i odwołań `?NAZWA` (RetractorDB #440).
-- Błędne odwołania (`?` samotne, ze spacją, z `$` w nazwie lub z cyfrą na początku) oznaczono zakresem `invalid.illegal.rql`.
-- Dodano kolory stałych nazwanych do palety jasnego i ciemnego motywu.
-
-### 0.0.8
-
-- Wydzielono `AND`, `OR` i `NOT` do zakresu `keyword.operator.logical.rql`.
-- Opisano konfigurację osobnych kolorów poleceń, typów, operatorów logicznych i napisów dla jasnych oraz ciemnych motywów.
-
-### 0.0.7
-
-- Dodano opcję `TIMEOUT` oraz osobny kontekst deskryptorów z `TYPE`, `REF`, `RETMEMORY` i `RATIONAL`.
-- Poprawiono podświetlanie ścieżek `REF "..."`, podwojonych apostrofów i zagnieżdżonych komentarzy blokowych.
-- Uzupełniono operatory i liczby, w tym `.5`, `5.` oraz tokeny z wykładnikiem `E`.
-- Poprawiono komentarze `# ` w deskryptorach i identyfikatory zawierające `$`.
-- Agregatory przyrostkowe oznaczono jako przestarzałe; usunięto `CACHE` i `NOCACHE` z listy słów kluczowych.
-- Uaktualniono opis funkcji skalarnych i składni komentarzy.
-
-### 0.0.6
-
-- Dodano rodzaje źródeł `DECLARE`: `BINFILE`, `TEXTFILE` i `DEVICE` (RetractorDB #346).
-- Oznaczono `FILE` w `DECLARE` zaraz po interwale zakresem `invalid.deprecated`; `FILE` w `SELECT` zachowuje dotychczasowe podświetlanie.
-- Usunięto `DEVICE` i `TEXTSOURCE` z profili `STORAGE`; `TEXTSOURCE` pozostaje typem w plikach `.desc`.
-
-### 0.0.2
-
-- Dodano słowa kluczowe `DISPOSABLE`, `ONESHOT`, `HOLD`, `ROTATION`, `TO`, `NOT`
-- Dodano funkcję `isnull`
-- Usunięto tokeny nieistniejące w gramatyce (`RATIONAL`, `REF`, `RETMEMORY`)
-- Poprawiono regex komentarzy — nie wymagają początku linii
-
-### 0.0.1
-
-- Pierwsze wydanie z podstawowym podświetlaniem składni RQL
+MIT, see [LICENSE](LICENSE).
