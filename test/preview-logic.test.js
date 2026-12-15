@@ -254,7 +254,7 @@ function runPanelScript(savedState, withWarnings, file = '/a/q.rql') {
   return { img, view, win, warnings, state: () => state };
 }
 
-const ev = (o) => Object.assign({ preventDefault() {}, button: 0, pointerId: 1, deltaMode: 0 }, o);
+const ev = (o) => Object.assign({ preventDefault() {}, button: 0, buttons: 0, pointerId: 1, deltaMode: 0 }, o);
 
 test('panel: kolko skaluje wokol kursora, rysunek zmienia rozmiar', () => {
   const p = runPanelScript(undefined, false);
@@ -280,7 +280,7 @@ test('panel: kolko skaluje wokol kursora, rysunek zmienia rozmiar', () => {
 test('panel: przeciaganie przesuwa, dwuklik i 0 wracaja do 100%, + i - skaluja', () => {
   const p = runPanelScript(undefined, false);
   p.view.handlers.pointerdown(ev({ clientX: 50, clientY: 50 }));
-  p.view.handlers.pointermove(ev({ clientX: 80, clientY: 40 }));
+  p.view.handlers.pointermove(ev({ clientX: 80, clientY: 40, buttons: 1 }));
   p.view.handlers.pointerup(ev({}));
   assert.deepEqual(p.state().zoom, { s: 1, x: 30, y: -10 });
   p.view.handlers.pointermove(ev({ clientX: 500, clientY: 500 }));
@@ -294,6 +294,41 @@ test('panel: przeciaganie przesuwa, dwuklik i 0 wracaja do 100%, + i - skaluja',
   p.view.handlers.wheel(ev({ deltaY: -100, clientX: 0, clientY: 0 }));
   p.win.handlers.keydown(ev({ key: '0' }));
   assert.deepEqual(p.state().zoom, { s: 1, x: 0, y: 0 });
+});
+
+// Puszczenie przycisku poza webview (iframe) nie dociera jako pointerup; przeciaganie
+// nie moze wtedy zostac wlaczone, bo kazdy ruch myszy przesuwalby plan zamiast
+// pozwolic skalowac kolkiem.
+test('panel: zgubione puszczenie przycisku nie zostawia wlaczonego przeciagania', () => {
+  for (const lose of ['none', 'lostpointercapture', 'blur']) {
+    const p = runPanelScript(undefined, false);
+    p.view.handlers.wheel(ev({ deltaY: -300, clientX: 210, clientY: 170 })); // powyzej 100%
+    p.view.handlers.pointerdown(ev({ clientX: 50, clientY: 50, buttons: 1 }));
+    p.view.handlers.pointermove(ev({ clientX: 80, clientY: 40, buttons: 1 }));
+    if (lose === 'lostpointercapture') p.view.handlers.lostpointercapture(ev({}));
+    if (lose === 'blur') p.win.handlers.blur(ev({}));
+    const afterDrag = p.state().zoom;
+    // ruch bez wcisnietego przycisku, potem kolko w tym samym miejscu
+    p.view.handlers.pointermove(ev({ clientX: 300, clientY: 200, buttons: 0 }));
+    assert.deepEqual(p.state().zoom, afterDrag, `${lose}: ruch bez przycisku nie przesuwa`);
+    p.view.handlers.wheel(ev({ deltaY: -100, clientX: 310, clientY: 220 }));
+    const z = p.state().zoom;
+    const k = z.s / afterDrag.s;
+    assert.ok(k > 1, `${lose}: kolko skaluje`);
+    assert.ok(Math.abs(z.x - (300 - (300 - afterDrag.x) * k)) < 1e-9, `${lose}: punkt pod kursorem zostaje (x)`);
+    assert.ok(Math.abs(z.y - (200 - (200 - afterDrag.y) * k)) < 1e-9, `${lose}: punkt pod kursorem zostaje (y)`);
+  }
+});
+
+// Domyslny arkusz webview VS Code ma `img, video { max-width: 100%; max-height: 100%; }`
+// (workbench/contrib/webview/browser/pre/index.html). Bez zniesienia obu granic rysunek
+// powyzej wysokosci widoku przestaje rosnac, a skalowanie wokol kursora tylko go przesuwa
+// (niski panel dolny: zaraz powyzej 100%).
+test('panel: styl rysunku znosi domyslne granice max-width i max-height z VS Code', () => {
+  const html = logic.renderHtml({ svg: '<svg xmlns="http://www.w3.org/2000/svg"/>', warnings: [], error: null }, { nonce: 'n', title: 't' });
+  const rule = /\.view img \{([^}]*)\}/.exec(html)[1];
+  assert.match(rule, /max-width: none;/);
+  assert.match(rule, /max-height: none;/);
 });
 
 test('panel: skala i rozwiniecie ostrzezen przezywaja odswiezenie', () => {
