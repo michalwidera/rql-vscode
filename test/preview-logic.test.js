@@ -186,20 +186,142 @@ test('kod 0 bez SVG na stdout jest bledem', () => {
   assert.ok(s.error);
 });
 
-test('HTML: CSP bez skryptow, SVG jako data: w <img>, tekst ucieczkowany', () => {
+function reEscape(text) {
+  return text.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+}
+
+test('HTML: CSP, jedyny skrypt z nonce, SVG jako data: w <img>, tekst ucieczkowany', () => {
   const nonce = logic.makeNonce();
   const html = logic.renderHtml(
     { svg: '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>', warnings: ['<b>w</b>'], error: 'blad <x>' },
     { nonce, title: 'Plan: q.rql' }
   );
-  assert.match(html, new RegExp(`default-src 'none'; img-src data:; style-src 'nonce-${nonce.replace(/[+/=]/g, '\\$&')}';`));
-  assert.ok(!/<script/i.test(html));
-  assert.match(html, /<img alt="Plan: q.rql" src="data:image\/svg\+xml;base64,/);
+  const n = reEscape(nonce);
+  assert.match(html, new RegExp(`content="default-src 'none'; img-src data:; style-src 'nonce-${n}'; script-src 'nonce-${n}';"`));
+  // jeden skrypt, wlasny, z nonce; skrypt z SVG zostaje w base64 obrazu
+  const scripts = html.match(/<script\b[^>]*>/gi);
+  assert.deepEqual(scripts, [`<script nonce="${nonce}">`]);
+  assert.ok(!/alert\(1\)/.test(html));
+  assert.ok(!/\son[a-z]+\s*=/i.test(html), 'bez atrybutow obslugi zdarzen');
+  assert.match(html, /<img id="plan" draggable="false" alt="Plan: q.rql" src="data:image\/svg\+xml;base64,/);
   assert.match(html, /&lt;b&gt;w&lt;\/b&gt;/);
   assert.match(html, /blad &lt;x&gt;/);
-  assert.match(html, new RegExp(`<style nonce="${nonce.replace(/[+/=]/g, '\\$&')}">`));
+  assert.match(html, new RegExp(`<style nonce="${n}">`));
   const b64 = /base64,([A-Za-z0-9+/=]+)"/.exec(html)[1];
   assert.match(Buffer.from(b64, 'base64').toString('utf8'), /^<svg/);
+});
+
+test('HTML: lista ostrzezen domyslnie zwinieta', () => {
+  const html = logic.renderHtml({ svg: '<svg xmlns="http://www.w3.org/2000/svg"/>', warnings: ['a', 'b'], error: null }, { nonce: 'n', title: 't' });
+  assert.match(html, /<details class="warnings" id="warnings"><summary>Ostrzeżenia kontroli \(2\)<\/summary><ul><li>a<\/li><li>b<\/li><\/ul><\/details>/);
+  assert.ok(!/<details[^>]*\sopen/.test(html));
+  const none = logic.renderHtml({ svg: '<svg xmlns="http://www.w3.org/2000/svg"/>', warnings: [], error: null }, { nonce: 'n', title: 't' });
+  assert.ok(!/<details/.test(none));
+});
+
+// Atrapa DOM wystarczajaca dla skryptu panelu (bez jsdom, bez npm).
+function fakeElement(extra) {
+  const handlers = {};
+  return Object.assign(
+    {
+      handlers,
+      style: {},
+      classList: { add() {}, remove() {} },
+      addEventListener(type, fn) {
+        handlers[type] = fn;
+      },
+      setPointerCapture() {},
+      getBoundingClientRect() {
+        return { left: 10, top: 20, width: 400, height: 300 };
+      },
+    },
+    extra
+  );
+}
+
+function runPanelScript(savedState, withWarnings, file = '/a/q.rql') {
+  const html = logic.renderHtml({ svg: '<svg xmlns="http://www.w3.org/2000/svg"/>', warnings: [], error: null }, { nonce: 'N', title: 't', file });
+  assert.ok(html.includes(`<body data-file="${file}">`));
+  const code = /<script nonce="N">([\s\S]*?)<\/script>/.exec(html)[1];
+  let state = savedState;
+  const api = { getState: () => state, setState: (s) => (state = JSON.parse(JSON.stringify(s))) };
+  const img = fakeElement({ naturalWidth: 400, naturalHeight: 200, complete: true });
+  const view = fakeElement();
+  const warnings = withWarnings ? fakeElement({ open: false }) : null;
+  const win = fakeElement();
+  const document = { body: { dataset: { file } }, getElementById: (id) => ({ view, plan: img, warnings })[id] || null };
+  new Function('acquireVsCodeApi', 'document', 'window', code)(() => api, document, win);
+  return { img, view, win, warnings, state: () => state };
+}
+
+const ev = (o) => Object.assign({ preventDefault() {}, button: 0, pointerId: 1, deltaMode: 0 }, o);
+
+test('panel: kolko skaluje wokol kursora, rysunek zmienia rozmiar', () => {
+  const p = runPanelScript(undefined, false);
+  assert.equal(p.img.style.width, '400px');
+  assert.equal(p.img.style.height, '200px');
+  let prevented = false;
+  // punkt pod kursorem (100, 50 wzgledem widoku) zostaje w miejscu
+  p.view.handlers.wheel(ev({ deltaY: -100, clientX: 110, clientY: 70, preventDefault: () => (prevented = true) }));
+  assert.ok(prevented, 'kolko nie przewija strony');
+  const s = p.state().zoom.s;
+  assert.ok(s > 1);
+  assert.equal(p.img.style.width, `${400 * s}px`);
+  const z = p.state().zoom;
+  assert.ok(Math.abs((100 - z.x) / s - 100) < 1e-9, 'x pod kursorem');
+  assert.ok(Math.abs((50 - z.y) / s - 50) < 1e-9, 'y pod kursorem');
+  // granice skali
+  for (let i = 0; i < 200; i++) p.view.handlers.wheel(ev({ deltaY: -500, clientX: 10, clientY: 20 }));
+  assert.equal(p.state().zoom.s, 20);
+  for (let i = 0; i < 400; i++) p.view.handlers.wheel(ev({ deltaY: 500, clientX: 10, clientY: 20 }));
+  assert.equal(p.state().zoom.s, 0.1);
+});
+
+test('panel: przeciaganie przesuwa, dwuklik i 0 wracaja do 100%, + i - skaluja', () => {
+  const p = runPanelScript(undefined, false);
+  p.view.handlers.pointerdown(ev({ clientX: 50, clientY: 50 }));
+  p.view.handlers.pointermove(ev({ clientX: 80, clientY: 40 }));
+  p.view.handlers.pointerup(ev({}));
+  assert.deepEqual(p.state().zoom, { s: 1, x: 30, y: -10 });
+  p.view.handlers.pointermove(ev({ clientX: 500, clientY: 500 }));
+  assert.deepEqual(p.state().zoom, { s: 1, x: 30, y: -10 }, 'bez przycisku nie przesuwa');
+  p.win.handlers.keydown(ev({ key: '+' }));
+  assert.equal(p.state().zoom.s, 1.25);
+  p.win.handlers.keydown(ev({ key: '-' }));
+  assert.ok(Math.abs(p.state().zoom.s - 1) < 1e-12);
+  p.view.handlers.dblclick(ev({}));
+  assert.deepEqual(p.state().zoom, { s: 1, x: 0, y: 0 });
+  p.view.handlers.wheel(ev({ deltaY: -100, clientX: 0, clientY: 0 }));
+  p.win.handlers.keydown(ev({ key: '0' }));
+  assert.deepEqual(p.state().zoom, { s: 1, x: 0, y: 0 });
+});
+
+test('panel: skala i rozwiniecie ostrzezen przezywaja odswiezenie', () => {
+  const p = runPanelScript({ file: '/a/q.rql', zoom: { s: 2, x: 5, y: 6 }, warningsOpen: true }, true);
+  assert.equal(p.img.style.width, '800px');
+  assert.equal(p.img.style.left, '5px');
+  assert.equal(p.warnings.open, true);
+  p.warnings.open = false;
+  p.warnings.handlers.toggle();
+  assert.equal(p.state().warningsOpen, false);
+  const q = runPanelScript(undefined, true);
+  assert.equal(q.warnings.open, false, 'domyslnie zwiniete');
+});
+
+test('panel: inny plik zeruje skale, rozwiniecie ostrzezen zostaje', () => {
+  const p = runPanelScript({ file: '/a/q.rql', zoom: { s: 3, x: 7, y: 8 }, warningsOpen: true }, true, '/b/inny.rql');
+  assert.equal(p.img.style.width, '400px');
+  assert.equal(p.img.style.left, '0px');
+  assert.equal(p.warnings.open, true);
+  assert.deepEqual(p.state(), { file: '/b/inny.rql', zoom: { s: 1, x: 0, y: 0 }, warningsOpen: true });
+});
+
+test('isPlanFile: tylko .rql na dysku', () => {
+  assert.equal(logic.isPlanFile({ scheme: 'file', fsPath: '/a/query.rql' }), true);
+  assert.equal(logic.isPlanFile({ scheme: 'file', fsPath: '/a/x.desc' }), false);
+  assert.equal(logic.isPlanFile({ scheme: 'untitled', fsPath: 'Untitled-1.rql' }), false);
+  assert.equal(logic.isPlanFile({ scheme: 'git', fsPath: '/a/query.rql' }), false);
+  assert.equal(logic.isPlanFile(undefined), false);
 });
 
 test('HTML: blad bez rysunku i stan oczekiwania', () => {

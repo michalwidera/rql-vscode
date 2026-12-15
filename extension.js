@@ -12,7 +12,7 @@ const REFRESH_DELAY_MS = 300;
 let output = null;
 let detection = { available: false };
 let detectSeq = 0;
-const previews = new Map(); // fsPath -> PlanPreview
+let preview = null; // jedyny panel podgladu
 
 function readSettings() {
   const c = vscode.workspace.getConfiguration('rql.preview');
@@ -39,42 +39,63 @@ async function runDetection() {
   detection = result;
   output.appendLine(result.reason);
   await vscode.commands.executeCommand('setContext', CONTEXT_KEY, result.available);
-  for (const p of previews.values()) p.refreshNow();
+  if (preview) preview.refreshNow();
 }
 
+// Jedyny panel podgladu w oknie. Pokazuje plan jednego pliku .rql i przelacza sie
+// za aktywnym edytorem z plikiem .rql; edytor innego typu zostawia ostatni plan.
 class PlanPreview {
-  constructor(uri) {
-    this.uri = uri;
-    this.file = uri.fsPath;
-    this.title = `Plan: ${path.basename(this.file)}`;
+  constructor() {
+    this.file = null;
+    this.title = 'Plan';
     this.state = { svg: null, warnings: [], error: null };
     this.current = null;
     this.runSeq = 0;
     this.timer = null;
+    this.watcher = null;
+    this.watcherSubs = [];
     this.disposables = [];
 
     this.panel = vscode.window.createWebviewPanel(
       'rql.planPreview',
       this.title,
       { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true },
-      { enableScripts: false, enableCommandUris: false, localResourceRoots: [] }
+      // Skrypt tylko do skalowania rysunku (ZOOM_SCRIPT z nonce); bez polecen z linkow i bez dostepu do plikow.
+      { enableScripts: true, enableCommandUris: false, localResourceRoots: [] }
     );
     this.panel.onDidDispose(() => this.dispose(), null, this.disposables);
+  }
 
-    // Obserwator tej jednej sciezki: zapis z edytora i zmiana z zewnatrz.
-    const dir = vscode.Uri.file(path.dirname(this.file));
-    this.watcher = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(dir, path.basename(this.file)));
-    this.watcher.onDidChange(() => this.schedule(), null, this.disposables);
-    this.watcher.onDidCreate(() => this.schedule(), null, this.disposables);
-    this.watcher.onDidDelete(() => this.schedule(), null, this.disposables);
-    this.disposables.push(this.watcher);
+  reveal() {
+    this.panel.reveal(undefined, true);
+  }
 
+  // Przelaczenie panelu na inny plik: tytul, obserwator tej jednej sciezki,
+  // nowy stan (rysunek innego pliku nie zostaje na ekranie) i przebieg od razu.
+  setFile(file) {
+    if (this.disposed || file === this.file) return;
+    this.file = file;
+    this.title = `Plan: ${path.basename(file)}`;
+    this.panel.title = this.title;
+    this.state = { svg: null, warnings: [], error: null };
+    this.watchFile(file);
     this.render();
     this.refreshNow();
   }
 
-  reveal() {
-    this.panel.reveal(vscode.ViewColumn.Beside, true);
+  watchFile(file) {
+    this.unwatch();
+    const dir = vscode.Uri.file(path.dirname(file));
+    this.watcher = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(dir, path.basename(file)));
+    const schedule = () => this.schedule();
+    this.watcherSubs = [this.watcher.onDidChange(schedule), this.watcher.onDidCreate(schedule), this.watcher.onDidDelete(schedule)];
+  }
+
+  unwatch() {
+    for (const d of this.watcherSubs) d.dispose();
+    this.watcherSubs = [];
+    if (this.watcher) this.watcher.dispose();
+    this.watcher = null;
   }
 
   schedule() {
@@ -86,28 +107,30 @@ class PlanPreview {
     clearTimeout(this.timer);
     this.timer = null;
     if (this.current) this.current.cancel(); // nowy przebieg przerywa poprzedni
+    this.current = null;
     const seq = ++this.runSeq;
+    if (this.disposed || !this.file) return;
     if (!detection.available) {
-      this.current = null;
       this.state = Object.assign({}, this.state, { warnings: [], error: detection.reason || 'Podgląd planu niedostępny.' });
       this.render();
       return;
     }
+    const file = this.file;
     const settings = readSettings();
-    const args = logic.buildArgs(this.file, {
+    const args = logic.buildArgs(file, {
       view: settings.view,
       colors: settings.colors,
       mono: settings.mono,
       themeKind: vscode.window.activeColorTheme.kind,
     });
     const run = logic.runProcess(detection.rql2svg, args, {
-      cwd: path.dirname(this.file),
+      cwd: path.dirname(file),
       env: logic.buildEnv(process.env, settings),
       timeoutMs: logic.RUN_TIMEOUT_MS,
     });
     this.current = run;
     run.promise.then((result) => {
-      if (seq !== this.runSeq || this.disposed) return; // wynik przerwanego przebiegu
+      if (seq !== this.runSeq || this.disposed || file !== this.file) return; // wynik przerwanego przebiegu
       this.current = null;
       this.state = logic.interpretResult(this.state, result);
       this.render();
@@ -116,7 +139,7 @@ class PlanPreview {
 
   render() {
     if (this.disposed) return;
-    this.panel.webview.html = logic.renderHtml(this.state, { nonce: logic.makeNonce(), title: this.title });
+    this.panel.webview.html = logic.renderHtml(this.state, { nonce: logic.makeNonce(), title: this.title, file: this.file || '' });
   }
 
   dispose() {
@@ -124,7 +147,8 @@ class PlanPreview {
     this.disposed = true;
     clearTimeout(this.timer);
     if (this.current) this.current.cancel();
-    previews.delete(this.file);
+    this.unwatch();
+    if (preview === this) preview = null;
     for (const d of this.disposables) d.dispose();
     this.disposables = [];
   }
@@ -135,7 +159,7 @@ function showPlan(uri) {
     const editor = vscode.window.activeTextEditor;
     uri = editor ? editor.document.uri : undefined;
   }
-  if (!uri || uri.scheme !== 'file' || path.extname(uri.fsPath) !== '.rql') {
+  if (!logic.isPlanFile(uri)) {
     output.appendLine('RQL: podgląd planu działa tylko dla pliku .rql na dysku.');
     return;
   }
@@ -143,12 +167,16 @@ function showPlan(uri) {
     output.appendLine(detection.reason || 'RQL: podgląd planu niedostępny - wykrywanie w toku.');
     return;
   }
-  const existing = previews.get(uri.fsPath);
-  if (existing) {
-    existing.reveal();
-    return;
-  }
-  previews.set(uri.fsPath, new PlanPreview(uri));
+  if (preview) preview.reveal();
+  else preview = new PlanPreview();
+  preview.setFile(uri.fsPath);
+}
+
+// Panel idzie za aktywnym edytorem z plikiem .rql.
+function followEditor(editor) {
+  if (!preview || !editor) return;
+  const uri = editor.document.uri;
+  if (logic.isPlanFile(uri)) preview.setFile(uri.fsPath);
 }
 
 function activate(context) {
@@ -160,17 +188,18 @@ function activate(context) {
       if (e.affectsConfiguration('rql.preview.xretractorPath') || e.affectsConfiguration('rql.preview.rql2svgPath')) {
         runDetection();
       } else if (e.affectsConfiguration('rql.preview')) {
-        for (const p of previews.values()) p.refreshNow();
+        if (preview) preview.refreshNow();
       }
     })
   );
   context.subscriptions.push(
     vscode.window.onDidChangeActiveColorTheme(() => {
       if (readSettings().colors !== 'auto') return;
-      for (const p of previews.values()) p.refreshNow();
+      if (preview) preview.refreshNow();
     })
   );
-  context.subscriptions.push({ dispose: () => [...previews.values()].forEach((p) => p.panel.dispose()) });
+  context.subscriptions.push(vscode.window.onDidChangeActiveTextEditor(followEditor));
+  context.subscriptions.push({ dispose: () => preview && preview.panel.dispose() });
   runDetection();
 }
 

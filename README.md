@@ -36,19 +36,21 @@ Dodatkowo obsługiwane są:
 
 ## Podgląd planu zapytania
 
-Polecenie **„RQL: Pokaż plan zapytania”** rysuje plan zapytania z pliku `.rql` jako SVG w panelu obok edytora. Jest w menu kontekstowym pliku w Eksploratorze, w menu kontekstowym edytora, w menu karty edytora i w palecie poleceń. Ponowne wywołanie dla tego samego pliku pokazuje otwarty już panel o tytule `Plan: <plik>.rql`.
+Polecenie **„RQL: Pokaż plan zapytania”** rysuje plan zapytania z pliku `.rql` jako SVG w panelu obok edytora. Jest w menu kontekstowym pliku w Eksploratorze, w menu kontekstowym edytora, w menu karty edytora i w palecie poleceń. Panel podglądu jest jeden na okno i ma tytuł `Plan: <plik>.rql`. Idzie za aktywnym edytorem: po przejściu do innego pliku `.rql` (karta, podział okna, `Ctrl+Tab`) pokazuje plan tego pliku, a edytor innego typu (np. `.desc`) zostawia ostatni plan. Polecenie wywołane na pliku w Eksploratorze przełącza panel na ten plik. Po zmianie pliku skala wraca do 100%.
 
 Rysunek tworzy polecenie `rql2svg`, instalowane razem z `xretractor` w RetractorDB 0.1.15 i nowszych. Panel pokazuje plik zapisany na dysku: odświeża się ok. 300 ms po zapisie w edytorze albo po zmianie pliku z zewnątrz, a nowy przebieg przerywa poprzedni. Niezapisane zmiany w edytorze nie trafiają do rysunku.
 
 | Wynik `rql2svg` | Panel |
 |---|---|
 | kod 0 | rysunek planu |
-| kod 1 | rysunek i lista ostrzeżeń kontroli pod nim |
+| kod 1 | rysunek i pod nim zwinięta lista „Ostrzeżenia kontroli (N)”, rozwijana kliknięciem |
 | kod 2, limit 30 s, brak programu | ostatni poprawny rysunek i nad nim pasek z błędem (np. błąd składni w trakcie edycji); poprawka pliku usuwa pasek |
+
+**Obsługa rysunku myszą i klawiaturą.** Kółko myszy skaluje rysunek wokół kursora (od 0,1× do 20×), przeciąganie lewym przyciskiem go przesuwa, a dwuklik albo klawisz `0` wraca do 100%; klawisze `+` i `-` też skalują. Rysunek zmienia rozmiar zamiast być powiększany jak obraz, więc zostaje ostry. Skala, przesunięcie i rozwinięcie listy ostrzeżeń zostają po odświeżeniu panelu.
 
 **Warunek dostępności.** Przy aktywacji i po zmianie ustawień ścieżek rozszerzenie sprawdza `xretractor -h` i `rql2svg --version` (co najmniej 0.1.15). Gdy czegoś brakuje, polecenie i pozycje menu się nie pokazują, kolorowanie składni działa jak dotąd, a przyczyna trafia jednym wierszem do kanału wyjścia **RQL** (`View` → `Output` → `RQL`), bez okien błędów. Starszy RetractorDB bez `rql2svg` daje wiersz z prośbą o aktualizację. Python nie jest potrzebny: `rql2svg` jest samodzielnym programem.
 
-**Windows, WSL i kontenery.** RetractorDB działa w Linuksie (natywnie albo w WSL2), nie w Windows. Rozszerzenie jest typu `workspace`, więc w oknie VS Code połączonym z WSL (`WSL: Connect to WSL`), z kontenerem (Dev Containers) albo przez SSH działa po tamtej stronie i uruchamia `xretractor` i `rql2svg` z tamtego systemu. Rozszerzenie trzeba zainstalować w tym środowisku (w panelu rozszerzeń: `Install in WSL: ...` albo `Install in Dev Container: ...`), a kontener musi mieć zainstalowany RetractorDB. W oknie lokalnym Windows podgląd jest niedostępny i rozszerzenie niczego nie uruchamia.
+**Windows, WSL i kontenery.** RetractorDB działa w Linuksie (natywnie albo w WSL2), nie w Windows. Rozszerzenie jest typu `workspace`, więc w oknie VS Code połączonym z WSL (`WSL: Connect to WSL`), z kontenerem (Dev Containers) albo przez SSH działa po tamtej stronie i uruchamia `xretractor` i `rql2svg` z tamtego systemu. Rozszerzenie trzeba zainstalować w tym środowisku (w panelu rozszerzeń: `Install in WSL: ...` albo `Install in Dev Container: ...`), a kontener musi mieć zainstalowany RetractorDB. W oknie lokalnym Windows podgląd jest niedostępny i rozszerzenie niczego nie uruchamia. Starszą kopię rozszerzenia (0.0.x) zainstalowaną lokalnie w Windows trzeba odinstalować (panel rozszerzeń, `@installed rql`, sekcja **Local - Installed**): przy tym samym identyfikatorze VS Code uruchamia kopię lokalną, a kopia 0.1.0 w WSL lub kontenerze jest wtedy pomijana - kolorowanie działa, ale podglądu nie ma. Po odinstalowaniu kopii lokalnej zainstaluj 0.1.0 w WSL lub kontenerze ponownie, jeśli zniknęła.
 
 ### Ustawienia
 
@@ -62,7 +64,7 @@ Rysunek tworzy polecenie `rql2svg`, instalowane razem z `xretractor` w Retractor
 
 VS Code uruchomiony z pulpitu często nie ma `~/.local/bin` w `PATH`; wtedy wystarczy ustawić `rql.preview.xretractorPath` na `~/.local/bin/xretractor` podane pełną ścieżką, a `rql2svg` zostanie znalezione obok. Ustawienia ścieżek mają zakres `machine`: obowiązują tylko w ustawieniach użytkownika lub zdalnej maszyny, więc plik `.vscode/settings.json` w otwartym folderze nie może wskazać innego programu do uruchomienia. Zmiana ustawień działa bez przeładowania okna.
 
-**Bezpieczeństwo panelu.** SVG trafia do panelu jako obraz `<img src="data:image/svg+xml;base64,...">`, więc skrypty w SVG się nie wykonują; panel ma wyłączone skrypty i politykę CSP `default-src 'none'`. Programy są uruchamiane bez powłoki, z argumentami jako tablica.
+**Bezpieczeństwo panelu.** SVG trafia do panelu jako obraz `<img src="data:image/svg+xml;base64,...">`, więc skrypty w SVG się nie wykonują. Jedynym skryptem panelu jest skrypt rozszerzenia do skalowania i przesuwania, dopuszczony polityką CSP `default-src 'none'; img-src data:; script-src 'nonce-...'` z jednorazowym nonce; panel nie ma poleceń w linkach ani dostępu do plików. Programy są uruchamiane bez powłoki, z argumentami jako tablica.
 
 ## Wymagania
 
