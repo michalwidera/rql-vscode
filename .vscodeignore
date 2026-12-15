@@ -4,6 +4,7 @@
 .aws/**
 .codex/**
 .github/**
+PUBLISHING.md
 test/**
 **/*.vsix
 .gitignore
