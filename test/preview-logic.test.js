@@ -359,3 +359,77 @@ test('runProcess: cancel wysyla SIGTERM', async () => {
   assert.equal(r.cancelled, true);
   assert.equal(r.signal, 'SIGTERM');
 });
+
+test('przyciski: kolejnosc stanow kolorow i rodzaju rysunku', () => {
+  assert.equal(logic.nextColors('auto'), 'light');
+  assert.equal(logic.nextColors('light'), 'dark');
+  assert.equal(logic.nextColors('dark'), 'auto');
+  assert.equal(logic.nextColors(undefined), 'light', 'nieznana wartosc jak auto');
+  assert.equal(logic.nextView('plan'), 'cards');
+  assert.equal(logic.nextView('cards'), 'alphabet');
+  assert.equal(logic.nextView('alphabet'), 'plan');
+  assert.equal(logic.nextView('x'), 'cards', 'nieznana wartosc jak plan');
+});
+
+test('lista wariantow: wszystkie wartosci, biezace oznaczone', () => {
+  const items = logic.variantItems({ colors: 'dark', view: 'alphabet', mono: true });
+  const pick = items.filter((i) => !i.separator);
+  assert.deepEqual(
+    pick.map((i) => [i.key, i.value]),
+    [['colors', 'auto'], ['colors', 'light'], ['colors', 'dark'], ['view', 'plan'], ['view', 'cards'], ['view', 'alphabet'], ['mono', false], ['mono', true]]
+  );
+  assert.deepEqual(pick.filter((i) => i.description).map((i) => [i.key, i.value]), [['colors', 'dark'], ['view', 'alphabet'], ['mono', true]]);
+  assert.equal(items.filter((i) => i.separator).length, 3);
+  const defaults = logic.variantItems({ colors: 'zle', view: undefined, mono: false }).filter((i) => i.description);
+  assert.deepEqual(defaults.map((i) => [i.key, i.value]), [['colors', 'auto'], ['view', 'plan'], ['mono', false]]);
+});
+
+// Ewaluacja warunkow `when` z package.json w zakresie, ktorego uzywaja przyciski:
+// `a && b`, `x == 'v'`, `x != 'v'`, `!x`, `x`.
+function evalWhen(expr, ctx) {
+  return expr.split('&&').every((term) => {
+    const t = term.trim();
+    let m = /^(\S+)\s*(==|!=)\s*'([^']*)'$/.exec(t);
+    if (m) return (ctx[m[1]] === m[3]) === (m[2] === '==');
+    if (t.startsWith('!')) return !ctx[t.slice(1)];
+    if (t === 'false') return false;
+    return Boolean(ctx[t]);
+  });
+}
+
+test('package.json: w kazdym stanie po jednym przycisku z grupy, tylko w podgladzie', () => {
+  const pkg = require('../package.json');
+  const declared = new Map(pkg.contributes.commands.map((c) => [c.command, c]));
+  const buttons = pkg.contributes.menus['editor/title'];
+  for (const b of buttons) {
+    assert.ok(declared.has(b.command), b.command);
+    assert.match(declared.get(b.command).icon, /^\$\([a-z-]+\)$/);
+  }
+  for (const colors of [undefined, 'auto', 'light', 'dark']) {
+    for (const view of [undefined, 'plan', 'cards', 'alphabet']) {
+      for (const mono of [undefined, false, true]) {
+        const ctx = {
+          activeWebviewPanelId: 'rql.planPreview',
+          'config.rql.preview.colors': colors,
+          'config.rql.preview.view': view,
+          'config.rql.preview.mono': mono,
+        };
+        const visible = buttons.filter((b) => evalWhen(b.when, ctx));
+        const groups = visible.map((b) => b.group).sort();
+        assert.deepEqual(groups, ['navigation@1', 'navigation@2', 'navigation@3'], JSON.stringify(ctx));
+        const other = Object.assign({}, ctx, { activeWebviewPanelId: 'markdown.preview' });
+        assert.equal(buttons.filter((b) => evalWhen(b.when, other)).length, 0);
+      }
+    }
+  }
+  // stan na ikonie zgadza sie z ustawieniem
+  const shown = (ctx) => buttons.filter((b) => evalWhen(b.when, Object.assign({ activeWebviewPanelId: 'rql.planPreview' }, ctx))).map((b) => b.command);
+  assert.ok(shown({ 'config.rql.preview.colors': 'light' }).includes('rql.preview.colors.fromLight'));
+  assert.ok(shown({ 'config.rql.preview.view': 'alphabet' }).includes('rql.preview.view.fromAlphabet'));
+  assert.ok(shown({ 'config.rql.preview.mono': true }).includes('rql.preview.mono.disable'));
+  // przyciski ukryte w palecie, kazde polecenie z package.json zarejestrowane w extension.js
+  const palette = new Map(pkg.contributes.menus.commandPalette.map((m) => [m.command, m.when]));
+  for (const b of buttons) assert.equal(palette.get(b.command), 'false');
+  const source = require('fs').readFileSync(require('path').join(__dirname, '..', 'extension.js'), 'utf8');
+  for (const id of declared.keys()) assert.ok(source.includes(`'${id}'`), `${id} zarejestrowane`);
+});

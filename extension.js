@@ -14,8 +14,9 @@ let detection = { available: false };
 let detectSeq = 0;
 let preview = null; // jedyny panel podgladu
 
-function readSettings() {
-  const c = vscode.workspace.getConfiguration('rql.preview');
+// `resource`: plik podgladu, zeby ustawienie folderu obszaru roboczego mialo pierwszenstwo.
+function readSettings(resource) {
+  const c = vscode.workspace.getConfiguration('rql.preview', resource);
   return {
     xretractorPath: String(c.get('xretractorPath', '') || '').trim(),
     rql2svgPath: String(c.get('rql2svgPath', '') || '').trim(),
@@ -116,7 +117,7 @@ class PlanPreview {
       return;
     }
     const file = this.file;
-    const settings = readSettings();
+    const settings = readSettings(vscode.Uri.file(file));
     const args = logic.buildArgs(file, {
       view: settings.view,
       colors: settings.colors,
@@ -172,6 +173,45 @@ function showPlan(uri) {
   preview.setFile(uri.fsPath);
 }
 
+function previewResource() {
+  return preview && preview.file ? vscode.Uri.file(preview.file) : undefined;
+}
+
+// Zapis ustawienia tam, gdzie jest okreslone (folder, obszar roboczy), inaczej
+// w ustawieniach uzytkownika; ustawienie obszaru roboczego nie zaslania klikniecia.
+async function updatePreviewSetting(key, value) {
+  const c = vscode.workspace.getConfiguration('rql.preview', previewResource());
+  const i = c.inspect(key) || {};
+  let target = vscode.ConfigurationTarget.Global;
+  if (i.workspaceFolderValue !== undefined) target = vscode.ConfigurationTarget.WorkspaceFolder;
+  else if (i.workspaceValue !== undefined) target = vscode.ConfigurationTarget.Workspace;
+  try {
+    await c.update(key, value, target);
+  } catch (e) {
+    output.appendLine(`RQL: nie udało się zapisać rql.preview.${key}: ${e.message}`);
+  }
+}
+
+function cycleColors() {
+  return updatePreviewSetting('colors', logic.nextColors(readSettings(previewResource()).colors));
+}
+
+function cycleView() {
+  return updatePreviewSetting('view', logic.nextView(readSettings(previewResource()).view));
+}
+
+function toggleMono() {
+  return updatePreviewSetting('mono', !readSettings(previewResource()).mono);
+}
+
+async function pickVariant() {
+  const items = logic.variantItems(readSettings(previewResource())).map((it) =>
+    it.separator ? { label: it.label, kind: vscode.QuickPickItemKind.Separator } : it
+  );
+  const picked = await vscode.window.showQuickPick(items, { placeHolder: 'Wariant rysunku planu' });
+  if (picked && picked.key) await updatePreviewSetting(picked.key, picked.value);
+}
+
 // Panel idzie za aktywnym edytorem z plikiem .rql.
 function followEditor(editor) {
   if (!preview || !editor) return;
@@ -183,6 +223,17 @@ function activate(context) {
   output = vscode.window.createOutputChannel('RQL');
   context.subscriptions.push(output);
   context.subscriptions.push(vscode.commands.registerCommand('rql.showPlan', showPlan));
+  // Przyciski w pasku tytulu podgladu: jedno polecenie na stan (inna ikona), to samo dzialanie.
+  for (const id of ['rql.preview.colors.fromAuto', 'rql.preview.colors.fromLight', 'rql.preview.colors.fromDark']) {
+    context.subscriptions.push(vscode.commands.registerCommand(id, cycleColors));
+  }
+  for (const id of ['rql.preview.view.fromPlan', 'rql.preview.view.fromCards', 'rql.preview.view.fromAlphabet']) {
+    context.subscriptions.push(vscode.commands.registerCommand(id, cycleView));
+  }
+  for (const id of ['rql.preview.mono.enable', 'rql.preview.mono.disable']) {
+    context.subscriptions.push(vscode.commands.registerCommand(id, toggleMono));
+  }
+  context.subscriptions.push(vscode.commands.registerCommand('rql.preview.pickVariant', pickVariant));
   context.subscriptions.push(
     vscode.workspace.onDidChangeConfiguration((e) => {
       if (e.affectsConfiguration('rql.preview.xretractorPath') || e.affectsConfiguration('rql.preview.rql2svgPath')) {
@@ -194,7 +245,7 @@ function activate(context) {
   );
   context.subscriptions.push(
     vscode.window.onDidChangeActiveColorTheme(() => {
-      if (readSettings().colors !== 'auto') return;
+      if (readSettings(previewResource()).colors !== 'auto') return;
       if (preview) preview.refreshNow();
     })
   );

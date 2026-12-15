@@ -31,6 +31,41 @@
     "commands": [{
       "command": "rql.showPlan",
       "title": "RQL: Pokaż plan zapytania"
+    }, {
+      "command": "rql.preview.colors.fromAuto",
+      "title": "Kolory: według motywu VS Code (kliknij: jasny)",
+      "icon": "$(color-mode)"
+    }, {
+      "command": "rql.preview.colors.fromLight",
+      "title": "Kolory: jasny (kliknij: ciemny)",
+      "icon": "$(circle-large-outline)"
+    }, {
+      "command": "rql.preview.colors.fromDark",
+      "title": "Kolory: ciemny (kliknij: według motywu VS Code)",
+      "icon": "$(circle-large-filled)"
+    }, {
+      "command": "rql.preview.mono.enable",
+      "title": "Kolory akcentu: włączone (kliknij: mono)",
+      "icon": "$(symbol-color)"
+    }, {
+      "command": "rql.preview.mono.disable",
+      "title": "Mono: bez kolorów akcentu (kliknij: z kolorami)",
+      "icon": "$(paintcan)"
+    }, {
+      "command": "rql.preview.view.fromPlan",
+      "title": "Rysunek: plan (kliknij: karty pól i reguł)",
+      "icon": "$(type-hierarchy)"
+    }, {
+      "command": "rql.preview.view.fromCards",
+      "title": "Rysunek: karty pól i reguł (kliknij: sam alfabet)",
+      "icon": "$(credit-card)"
+    }, {
+      "command": "rql.preview.view.fromAlphabet",
+      "title": "Rysunek: sam alfabet (kliknij: plan)",
+      "icon": "$(case-sensitive)"
+    }, {
+      "command": "rql.preview.pickVariant",
+      "title": "RQL: Wariant podglądu planu…"
     }],
     "menus": {
       "explorer/context": [{
@@ -48,9 +83,78 @@
         "when": "resourceExtname == .rql && rql.planPreviewAvailable",
         "group": "navigation"
       }],
+      "editor/title": [
+      {
+        "command": "rql.preview.colors.fromAuto",
+        "when": "activeWebviewPanelId == 'rql.planPreview' && config.rql.preview.colors != 'light' && config.rql.preview.colors != 'dark'",
+        "group": "navigation@1"
+      },
+      {
+        "command": "rql.preview.colors.fromLight",
+        "when": "activeWebviewPanelId == 'rql.planPreview' && config.rql.preview.colors == 'light'",
+        "group": "navigation@1"
+      },
+      {
+        "command": "rql.preview.colors.fromDark",
+        "when": "activeWebviewPanelId == 'rql.planPreview' && config.rql.preview.colors == 'dark'",
+        "group": "navigation@1"
+      },
+      {
+        "command": "rql.preview.mono.enable",
+        "when": "activeWebviewPanelId == 'rql.planPreview' && !config.rql.preview.mono",
+        "group": "navigation@2"
+      },
+      {
+        "command": "rql.preview.mono.disable",
+        "when": "activeWebviewPanelId == 'rql.planPreview' && config.rql.preview.mono",
+        "group": "navigation@2"
+      },
+      {
+        "command": "rql.preview.view.fromPlan",
+        "when": "activeWebviewPanelId == 'rql.planPreview' && config.rql.preview.view != 'cards' && config.rql.preview.view != 'alphabet'",
+        "group": "navigation@3"
+      },
+      {
+        "command": "rql.preview.view.fromCards",
+        "when": "activeWebviewPanelId == 'rql.planPreview' && config.rql.preview.view == 'cards'",
+        "group": "navigation@3"
+      },
+      {
+        "command": "rql.preview.view.fromAlphabet",
+        "when": "activeWebviewPanelId == 'rql.planPreview' && config.rql.preview.view == 'alphabet'",
+        "group": "navigation@3"
+      }
+      ],
       "commandPalette": [{
         "command": "rql.showPlan",
         "when": "resourceExtname == .rql && rql.planPreviewAvailable"
+      }, {
+        "command": "rql.preview.colors.fromAuto",
+        "when": "false"
+      }, {
+        "command": "rql.preview.colors.fromLight",
+        "when": "false"
+      }, {
+        "command": "rql.preview.colors.fromDark",
+        "when": "false"
+      }, {
+        "command": "rql.preview.mono.enable",
+        "when": "false"
+      }, {
+        "command": "rql.preview.mono.disable",
+        "when": "false"
+      }, {
+        "command": "rql.preview.view.fromPlan",
+        "when": "false"
+      }, {
+        "command": "rql.preview.view.fromCards",
+        "when": "false"
+      }, {
+        "command": "rql.preview.view.fromAlphabet",
+        "when": "false"
+      }, {
+        "command": "rql.preview.pickVariant",
+        "when": "rql.planPreviewAvailable"
       }]
     },
     "configuration": {

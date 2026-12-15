@@ -46,6 +46,16 @@ Rysunek tworzy polecenie `rql2svg`, instalowane razem z `xretractor` w Retractor
 | kod 1 | rysunek i pod nim zwinięta lista „Ostrzeżenia kontroli (N)”, rozwijana kliknięciem |
 | kod 2, limit 30 s, brak programu | ostatni poprawny rysunek i nad nim pasek z błędem (np. błąd składni w trakcie edycji); poprawka pliku usuwa pasek |
 
+**Przyciski w prawym górnym rogu podglądu** (pasek tytułu karty „Plan: …”, widoczne tylko przy aktywnym podglądzie) zmieniają ustawienia `rql.preview.*`, a ikona pokazuje bieżący stan:
+
+| Przycisk | Kliknięcie | Ikony |
+|---|---|---|
+| Kolory | według motywu VS Code → jasny → ciemny → według motywu | półkole (według motywu), puste koło (jasny), pełne koło (ciemny) |
+| Kolory akcentu | z kolorami ↔ mono | paleta (z kolorami), wiadro farby (mono) |
+| Rodzaj rysunku | plan → karty pól i reguł → sam alfabet → plan | hierarchia (plan), karta (karty), `Aa` (alfabet) |
+
+Ustawienie zmienia się tam, gdzie jest określone (obszar roboczy), a jeśli nigdzie - w ustawieniach użytkownika. W palecie poleceń to samo daje „RQL: Wariant podglądu planu…”.
+
 **Obsługa rysunku myszą i klawiaturą.** Kółko myszy skaluje rysunek wokół kursora (od 0,1× do 20×), przeciąganie lewym przyciskiem go przesuwa, a dwuklik albo klawisz `0` wraca do 100%; klawisze `+` i `-` też skalują. Rysunek zmienia rozmiar zamiast być powiększany jak obraz, więc zostaje ostry. Skala, przesunięcie i rozwinięcie listy ostrzeżeń zostają po odświeżeniu panelu.
 
 **Warunek dostępności.** Przy aktywacji i po zmianie ustawień ścieżek rozszerzenie sprawdza `xretractor -h` i `rql2svg --version` (co najmniej 0.1.15). Gdy czegoś brakuje, polecenie i pozycje menu się nie pokazują, kolorowanie składni działa jak dotąd, a przyczyna trafia jednym wierszem do kanału wyjścia **RQL** (`View` → `Output` → `RQL`), bez okien błędów. Starszy RetractorDB bez `rql2svg` daje wiersz z prośbą o aktualizację. Python nie jest potrzebny: `rql2svg` jest samodzielnym programem.
