@@ -420,17 +420,21 @@ test('package.json: w kazdym stanie po jednym przycisku z grupy, tylko w podglad
     for (const colors of [undefined, 'auto', 'light', 'dark']) {
       for (const view of [undefined, 'plan', 'cards', 'alphabet']) {
         for (const mono of [undefined, false, true]) {
-          const ctx = Object.assign({
-            'config.rql.preview.colors': colors,
-            'config.rql.preview.view': view,
-            'config.rql.preview.mono': mono,
-          }, bar.here);
-          const visible = buttons.filter((b) => evalWhen(b.when, ctx));
-          const groups = visible.map((b) => b.group).sort();
-          assert.deepEqual(groups, ['navigation@1', 'navigation@2', 'navigation@3', 'navigation@9'], `${bar.menu} ${JSON.stringify(ctx)}`);
-          assert.equal(visible.find((b) => b.group === 'navigation@9').command, bar.move);
-          const other = Object.assign({}, ctx, bar.elsewhere);
-          assert.equal(buttons.filter((b) => evalWhen(b.when, other)).length, 0);
+          for (const lang of ['pl', 'en']) {
+            const ctx = Object.assign({
+              'config.rql.preview.colors': colors,
+              'config.rql.preview.view': view,
+              'config.rql.preview.mono': mono,
+              'rql.lang': lang,
+            }, bar.here);
+            const visible = buttons.filter((b) => evalWhen(b.when, ctx));
+            const groups = visible.map((b) => b.group).sort();
+            assert.deepEqual(groups, ['navigation@1', 'navigation@2', 'navigation@3', 'navigation@4', 'navigation@9'], `${bar.menu} ${JSON.stringify(ctx)}`);
+            assert.equal(visible.find((b) => b.group === 'navigation@9').command, bar.move);
+            assert.equal(visible.find((b) => b.group === 'navigation@4').command, lang === 'pl' ? 'rql.language.toEnglish' : 'rql.language.toPolish');
+            const other = Object.assign({}, ctx, bar.elsewhere);
+            assert.equal(buttons.filter((b) => evalWhen(b.when, other)).length, 0);
+          }
         }
       }
     }
@@ -464,4 +468,70 @@ test('package.json: widok planu w panelu dolnym tylko po wybraniu tego miejsca',
   const source = require('fs').readFileSync(require('path').join(__dirname, '..', 'extension.js'), 'utf8');
   assert.ok(source.includes("const VIEW_ID = 'rql.planView'"));
   assert.ok(source.includes("const IN_PANEL_KEY = 'rql.planInPanel'"));
+});
+
+const i18n = require('../lib/i18n');
+
+test('i18n: kazdy tekst w obu jezykach, te same wstawki', () => {
+  const pl = Object.keys(i18n.MESSAGES.pl).sort();
+  assert.deepEqual(Object.keys(i18n.MESSAGES.en).sort(), pl);
+  const slots = (text) => (text.match(/\{\w+\}/g) || []).sort();
+  for (const key of pl) {
+    assert.ok(i18n.MESSAGES.en[key].trim(), key);
+    assert.deepEqual(slots(i18n.MESSAGES.en[key]), slots(i18n.MESSAGES.pl[key]), key);
+  }
+  // kazdy klucz uzyty w kodzie jest w slowniku
+  const fs = require('fs');
+  const pathMod = require('path');
+  for (const f of ['extension.js', 'lib/preview-logic.js']) {
+    const src = fs.readFileSync(pathMod.join(__dirname, '..', f), 'utf8');
+    for (const m of src.matchAll(/\b(?:t\(lang|tr\(|i18n\.t\(currentLang\(\)),\s*'([\w.]+)'/g)) assert.ok(pl.includes(m[1]), `${f}: ${m[1]}`);
+  }
+});
+
+test('i18n: auto idzie za jezykiem VS Code, wstawki i jezyk nieznany', () => {
+  assert.equal(i18n.resolveLanguage('auto', 'pl'), 'pl');
+  assert.equal(i18n.resolveLanguage('auto', 'PL-pl'), 'pl');
+  assert.equal(i18n.resolveLanguage('auto', 'en-us'), 'en');
+  assert.equal(i18n.resolveLanguage('auto', 'pt-br'), 'en', 'pt-br to nie polski');
+  assert.equal(i18n.resolveLanguage(undefined, undefined), 'en');
+  assert.equal(i18n.resolveLanguage('pl', 'en'), 'pl');
+  assert.equal(i18n.resolveLanguage('en', 'pl'), 'en');
+  assert.equal(i18n.t('en', 'failure.code', { code: 2 }), 'exit code 2');
+  assert.equal(i18n.t('xx', 'failure.code', { code: 2 }), 'kod 2', 'nieznany jezyk = polski');
+  assert.equal(i18n.t('en', 'brak.klucza'), 'brak.klucza');
+});
+
+test('i18n: komunikaty po angielsku z wykrywania, przebiegu, listy i HTML', async () => {
+  const run = async (cmd) => (cmd === 'xretractor' ? { code: 0, stdout: '', stderr: '' } : { code: null, stdout: '', stderr: '', error: { code: 'ENOENT' } });
+  const r = await logic.detect({ lang: 'en' }, run, 'linux');
+  assert.match(r.reason, /^RQL: plan preview unavailable - xretractor is present but rql2svg is missing/);
+  assert.match((await logic.detect({ lang: 'en' }, run, 'win32')).reason, /local Windows window/);
+  assert.match(logic.interpretResult(null, { timedOut: true }, 'en').error, /exceeded the 30 s time limit/);
+  assert.equal(logic.interpretResult(null, { code: 3, stdout: '', stderr: '' }, 'en').error, 'rql2svg ended: exit code 3');
+  const labels = logic.variantItems({ lang: 'en', colors: 'light', view: 'plan', mono: false });
+  assert.deepEqual(labels.filter((i) => i.separator).map((i) => i.label), ['Colors', 'Drawing kind', 'Accent colors']);
+  assert.equal(labels.find((i) => i.description).description, 'current');
+  const html = logic.renderHtml({ svg: '<svg xmlns="http://www.w3.org/2000/svg"/>', warnings: ['a'], error: null }, { nonce: 'n', title: 't', lang: 'en' });
+  assert.match(html, /<html lang="en">/);
+  assert.match(html, /<summary>Check warnings \(1\)<\/summary>/);
+  assert.match(html, /title="Wheel: zoom, drag: pan/);
+  assert.match(logic.renderHtml({ svg: null, warnings: [], error: null }, { nonce: 'n', title: 't', lang: 'en' }), /Drawing the plan/);
+});
+
+test('package.json: kazdy %klucz% w package.nls.json i package.nls.pl.json', () => {
+  const fs = require('fs');
+  const pathMod = require('path');
+  const text = fs.readFileSync(pathMod.join(__dirname, '..', 'package.json'), 'utf8');
+  const used = [...new Set([...text.matchAll(/"%([\w.]+)%"/g)].map((m) => m[1]))].sort();
+  assert.ok(used.length > 30);
+  const en = require('../package.nls.json');
+  const pl = require('../package.nls.pl.json');
+  assert.deepEqual(Object.keys(en).sort(), used, 'package.nls.json');
+  assert.deepEqual(Object.keys(pl).sort(), used, 'package.nls.pl.json');
+  for (const k of used) assert.notEqual(en[k], pl[k], `${k}: tlumaczenie rozne od oryginalu`);
+  assert.ok(!/[ąćęłńóśźż]/i.test(JSON.stringify(en)), 'package.nls.json bez polskich znakow');
+  const lang = require('../package.json').contributes.configuration.properties['rql.language'];
+  assert.deepEqual(lang.enum, ['auto', 'pl', 'en']);
+  assert.equal(lang.default, 'auto');
 });

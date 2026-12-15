@@ -30,55 +30,66 @@
     }],
     "commands": [{
       "command": "rql.showPlan",
-      "title": "RQL: Pokaż plan zapytania"
+      "title": "%cmd.showPlan%"
     }, {
       "command": "rql.preview.colors.fromAuto",
-      "title": "Kolory: według motywu VS Code (kliknij: jasny)",
+      "title": "%cmd.colors.fromAuto%",
       "icon": "$(color-mode)"
     }, {
       "command": "rql.preview.colors.fromLight",
-      "title": "Kolory: jasny (kliknij: ciemny)",
+      "title": "%cmd.colors.fromLight%",
       "icon": "$(circle-large-outline)"
     }, {
       "command": "rql.preview.colors.fromDark",
-      "title": "Kolory: ciemny (kliknij: według motywu VS Code)",
+      "title": "%cmd.colors.fromDark%",
       "icon": "$(circle-large-filled)"
     }, {
       "command": "rql.preview.mono.enable",
-      "title": "Kolory akcentu: włączone (kliknij: mono)",
+      "title": "%cmd.mono.enable%",
       "icon": "$(symbol-color)"
     }, {
       "command": "rql.preview.mono.disable",
-      "title": "Mono: bez kolorów akcentu (kliknij: z kolorami)",
+      "title": "%cmd.mono.disable%",
       "icon": "$(paintcan)"
     }, {
       "command": "rql.preview.view.fromPlan",
-      "title": "Rysunek: plan (kliknij: karty pól i reguł)",
+      "title": "%cmd.view.fromPlan%",
       "icon": "$(type-hierarchy)"
     }, {
       "command": "rql.preview.view.fromCards",
-      "title": "Rysunek: karty pól i reguł (kliknij: sam alfabet)",
+      "title": "%cmd.view.fromCards%",
       "icon": "$(credit-card)"
     }, {
       "command": "rql.preview.view.fromAlphabet",
-      "title": "Rysunek: sam alfabet (kliknij: plan)",
+      "title": "%cmd.view.fromAlphabet%",
       "icon": "$(case-sensitive)"
     }, {
       "command": "rql.preview.pickVariant",
-      "title": "RQL: Wariant podglądu planu…"
+      "title": "%cmd.pickVariant%"
     }, {
       "command": "rql.preview.moveToPanel",
-      "title": "RQL: Przenieś podgląd planu do panelu dolnego",
+      "title": "%cmd.moveToPanel%",
       "icon": "$(layout-panel)"
     }, {
       "command": "rql.preview.moveToEditor",
-      "title": "RQL: Przenieś podgląd planu do edytora",
+      "title": "%cmd.moveToEditor%",
       "icon": "$(window)"
+    }, {
+      "command": "rql.language.toEnglish",
+      "title": "%cmd.language.toEnglish%",
+      "icon": "$(globe)"
+    }, {
+      "command": "rql.language.toPolish",
+      "title": "%cmd.language.toPolish%",
+      "icon": "$(globe)"
+    }, {
+      "command": "rql.pickLanguage",
+      "title": "%cmd.pickLanguage%"
     }],
     "viewsContainers": {
       "panel": [{
         "id": "rql-plan",
-        "title": "Plan RQL",
+        "title": "%container.plan%",
         "icon": "$(type-hierarchy)"
       }]
     },
@@ -149,6 +160,16 @@
         "group": "navigation@3"
       },
       {
+        "command": "rql.language.toEnglish",
+        "when": "activeWebviewPanelId == 'rql.planPreview' && rql.lang == pl",
+        "group": "navigation@4"
+      },
+      {
+        "command": "rql.language.toPolish",
+        "when": "activeWebviewPanelId == 'rql.planPreview' && rql.lang != pl",
+        "group": "navigation@4"
+      },
+      {
         "command": "rql.preview.moveToPanel",
         "when": "activeWebviewPanelId == 'rql.planPreview'",
         "group": "navigation@9"
@@ -196,6 +217,16 @@
         "group": "navigation@3"
       },
       {
+        "command": "rql.language.toEnglish",
+        "when": "view == rql.planView && rql.lang == pl",
+        "group": "navigation@4"
+      },
+      {
+        "command": "rql.language.toPolish",
+        "when": "view == rql.planView && rql.lang != pl",
+        "group": "navigation@4"
+      },
+      {
         "command": "rql.preview.moveToEditor",
         "when": "view == rql.planView",
         "group": "navigation@9"
@@ -237,59 +268,76 @@
       }, {
         "command": "rql.preview.moveToEditor",
         "when": "rql.planPreviewAvailable && rql.planInPanel"
+      }, {
+        "command": "rql.language.toEnglish",
+        "when": "false"
+      }, {
+        "command": "rql.language.toPolish",
+        "when": "false"
       }]
     },
     "configuration": {
       "title": "RQL",
       "properties": {
+        "rql.language": {
+          "type": "string",
+          "enum": ["auto", "pl", "en"],
+          "enumDescriptions": [
+            "%config.language.enum.auto%",
+            "%config.language.enum.pl%",
+            "%config.language.enum.en%"
+          ],
+          "default": "auto",
+          "markdownDescription": "%config.language.description%"
+        },
         "rql.preview.xretractorPath": {
           "type": "string",
           "default": "",
           "scope": "machine",
-          "markdownDescription": "Ścieżka do `xretractor` dla podglądu planu. Puste: `xretractor` z `PATH`. Trafia do `rql2svg` przez `RQL2SVG_XRETRACTOR`."
+          "markdownDescription": "%config.xretractorPath.description%"
         },
         "rql.preview.rql2svgPath": {
           "type": "string",
           "default": "",
           "scope": "machine",
-          "markdownDescription": "Ścieżka do `rql2svg`. Puste: `rql2svg` obok `xretractor` z ustawienia `rql.preview.xretractorPath`, potem z `PATH`."
+          "markdownDescription": "%config.rql2svgPath.description%"
         },
         "rql.preview.view": {
           "type": "string",
           "enum": ["plan", "cards", "alphabet"],
           "enumDescriptions": [
-            "Plan przepływu ze stanem, O/W i literami portów",
-            "Plan z kartami pól i reguł (rql2svg --cards)",
-            "Sam alfabet przepływu, bez stanu, O/W i liter portów (rql2svg --alphabet)"
+            "%config.view.enum.plan%",
+            "%config.view.enum.cards%",
+            "%config.view.enum.alphabet%"
           ],
           "default": "plan",
-          "description": "Rodzaj rysunku planu."
+          "description": "%config.view.description%"
         },
         "rql.preview.colors": {
           "type": "string",
           "enum": ["auto", "light", "dark"],
           "enumDescriptions": [
-            "Według trybu VS Code: ciemny przy ciemnym motywie i ciemnym wysokim kontraście, jasny przy jasnym",
-            "Zawsze jasny",
-            "Zawsze ciemny: biel na czarnej płycie (rql2svg --invert)"
+            "%config.colors.enum.auto%",
+            "%config.colors.enum.light%",
+            "%config.colors.enum.dark%"
           ],
           "default": "auto",
-          "description": "Jasny albo ciemny wariant rysunku planu."
+          "description": "%config.colors.description%"
         },
         "rql.preview.location": {
           "type": "string",
           "enum": ["editor", "panel"],
           "enumDescriptions": [
-            "Karta obok edytora pliku .rql",
-            "Widok „Plan” w panelu dolnym (obok Terminal, Problems, Output); można go przeciągnąć w inne miejsce"
+            "%config.location.enum.editor%",
+            "%config.location.enum.panel%"
           ],
           "default": "editor",
-          "description": "Miejsce podglądu planu."
+          "description": "%config.location.description%"
         },
         "rql.preview.mono": {
           "type": "boolean",
           "default": false,
-          "markdownDescription": "Rysunek bez kolorów akcentu (`rql2svg --mono`); łączy się z wariantem jasnym i ciemnym."
+          "markdownDescription": "%config.mono.description%"
         }
       }
     }

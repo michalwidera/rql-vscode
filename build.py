@@ -58,12 +58,15 @@ content_types = """<?xml version="1.0" encoding="utf-8"?>
 
 files_to_include = [
     ("package.json",                    "extension/package.json"),
+    ("package.nls.json",                "extension/package.nls.json"),
+    ("package.nls.pl.json",             "extension/package.nls.pl.json"),
     ("README.md",                       "extension/README.md"),
     ("CHANGELOG.md",                    "extension/CHANGELOG.md"),
     ("language-configuration.json",     "extension/language-configuration.json"),
     ("syntaxes/rql.tmLanaguage",        "extension/syntaxes/rql.tmLanaguage"),
     ("extension.js",                    "extension/extension.js"),
     ("lib/preview-logic.js",            "extension/lib/preview-logic.js"),
+    ("lib/i18n.js",                     "extension/lib/i18n.js"),
 ]
 
 # Brak pliku (np. extension.js, na ktory wskazuje "main") daje niedzialajace
