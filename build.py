@@ -3,6 +3,7 @@
 
 import json
 import os
+import sys
 import zipfile
 
 with open("package.json") as f:
@@ -28,7 +29,7 @@ manifest = f"""<?xml version="1.0" encoding="utf-8"?>
       <Property Id="Microsoft.VisualStudio.Code.Engine" Value="{engine}" />
       <Property Id="Microsoft.VisualStudio.Code.ExtensionDependencies" Value="" />
       <Property Id="Microsoft.VisualStudio.Code.ExtensionPack" Value="" />
-      <Property Id="Microsoft.VisualStudio.Code.ExtensionKind" Value="ui,workspace" />
+      <Property Id="Microsoft.VisualStudio.Code.ExtensionKind" Value="workspace" />
       <Property Id="Microsoft.VisualStudio.Code.LocalizedLanguages" Value="" />
       <Property Id="Microsoft.VisualStudio.Services.GitHubFlavoredMarkdown" Value="true" />
     </Properties>
@@ -49,6 +50,7 @@ content_types = """<?xml version="1.0" encoding="utf-8"?>
   <Default Extension=".vsixmanifest" ContentType="text/xml" />
   <Default Extension=".json"         ContentType="application/json" />
   <Default Extension=".md"           ContentType="text/markdown" />
+  <Default Extension=".js"           ContentType="application/javascript" />
   <Default Extension=".tmLanguage"   ContentType="text/xml" />
   <Default Extension=".tmLanaguage"  ContentType="text/xml" />
   <Default Extension=".xml"          ContentType="text/xml" />
@@ -60,16 +62,23 @@ files_to_include = [
     ("CHANGELOG.md",                    "extension/CHANGELOG.md"),
     ("language-configuration.json",     "extension/language-configuration.json"),
     ("syntaxes/rql.tmLanaguage",        "extension/syntaxes/rql.tmLanaguage"),
+    ("extension.js",                    "extension/extension.js"),
+    ("lib/preview-logic.js",            "extension/lib/preview-logic.js"),
 ]
+
+# Brak pliku (np. extension.js, na ktory wskazuje "main") daje niedzialajace
+# rozszerzenie, wiec przerywa budowanie zamiast pakowac niepelna paczke.
+missing = [src for src, _ in files_to_include if not os.path.exists(src)]
+if missing:
+    for src in missing:
+        print(f"  MISSING: {src}")
+    sys.exit(1)
 
 with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
     z.writestr("extension.vsixmanifest", manifest)
     z.writestr("[Content_Types].xml", content_types)
     for src, dst in files_to_include:
-        if os.path.exists(src):
-            z.write(src, dst)
-            print(f"  + {dst}")
-        else:
-            print(f"  MISSING: {src}")
+        z.write(src, dst)
+        print(f"  + {dst}")
 
 print(f"\nZbudowano: {out} ({os.path.getsize(out)} bajtów)")

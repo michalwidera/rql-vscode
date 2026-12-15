@@ -34,9 +34,40 @@ Dodatkowo obsługiwane są:
 - automatyczne zamykanie nawiasów `()`, `[]`, `{}`
 - automatyczne zamykanie cudzysłowów `'...'`
 
+## Podgląd planu zapytania
+
+Polecenie **„RQL: Pokaż plan zapytania”** rysuje plan zapytania z pliku `.rql` jako SVG w panelu obok edytora. Jest w menu kontekstowym pliku w Eksploratorze, w menu kontekstowym edytora, w menu karty edytora i w palecie poleceń. Ponowne wywołanie dla tego samego pliku pokazuje otwarty już panel o tytule `Plan: <plik>.rql`.
+
+Rysunek tworzy polecenie `rql2svg`, instalowane razem z `xretractor` w RetractorDB 0.1.15 i nowszych. Panel pokazuje plik zapisany na dysku: odświeża się ok. 300 ms po zapisie w edytorze albo po zmianie pliku z zewnątrz, a nowy przebieg przerywa poprzedni. Niezapisane zmiany w edytorze nie trafiają do rysunku.
+
+| Wynik `rql2svg` | Panel |
+|---|---|
+| kod 0 | rysunek planu |
+| kod 1 | rysunek i lista ostrzeżeń kontroli pod nim |
+| kod 2, limit 30 s, brak programu | ostatni poprawny rysunek i nad nim pasek z błędem (np. błąd składni w trakcie edycji); poprawka pliku usuwa pasek |
+
+**Warunek dostępności.** Przy aktywacji i po zmianie ustawień ścieżek rozszerzenie sprawdza `xretractor -h` i `rql2svg --version` (co najmniej 0.1.15). Gdy czegoś brakuje, polecenie i pozycje menu się nie pokazują, kolorowanie składni działa jak dotąd, a przyczyna trafia jednym wierszem do kanału wyjścia **RQL** (`View` → `Output` → `RQL`), bez okien błędów. Starszy RetractorDB bez `rql2svg` daje wiersz z prośbą o aktualizację. Python nie jest potrzebny: `rql2svg` jest samodzielnym programem.
+
+**Windows, WSL i kontenery.** RetractorDB działa w Linuksie (natywnie albo w WSL2), nie w Windows. Rozszerzenie jest typu `workspace`, więc w oknie VS Code połączonym z WSL (`WSL: Connect to WSL`), z kontenerem (Dev Containers) albo przez SSH działa po tamtej stronie i uruchamia `xretractor` i `rql2svg` z tamtego systemu. Rozszerzenie trzeba zainstalować w tym środowisku (w panelu rozszerzeń: `Install in WSL: ...` albo `Install in Dev Container: ...`), a kontener musi mieć zainstalowany RetractorDB. W oknie lokalnym Windows podgląd jest niedostępny i rozszerzenie niczego nie uruchamia.
+
+### Ustawienia
+
+| Ustawienie | Domyślnie | Znaczenie |
+|---|---|---|
+| `rql.preview.xretractorPath` | puste (`xretractor` z `PATH`) | ścieżka do `xretractor`; trafia do `rql2svg` przez zmienną `RQL2SVG_XRETRACTOR` |
+| `rql.preview.rql2svgPath` | puste | ścieżka do `rql2svg`; puste: `rql2svg` z katalogu `xretractor` z poprzedniego ustawienia, potem z `PATH` |
+| `rql.preview.view` | `plan` | rodzaj rysunku: `plan` - plan przepływu ze stanem, O/W i literami portów; `cards` - z kartami pól i reguł (`--cards`); `alphabet` - sam alfabet przepływu (`--alphabet`) |
+| `rql.preview.colors` | `auto` | `auto` - według trybu VS Code: ciemny (`--invert`, biel na czarnej płycie) przy ciemnym motywie i ciemnym wysokim kontraście, jasny przy jasnym motywie i jasnym wysokim kontraście, z przerysowaniem po zmianie motywu; `light`, `dark` - zawsze ten wariant |
+| `rql.preview.mono` | `false` | rysunek bez kolorów akcentu (`--mono`); łączy się z wariantem jasnym i ciemnym oraz z każdym rodzajem rysunku |
+
+VS Code uruchomiony z pulpitu często nie ma `~/.local/bin` w `PATH`; wtedy wystarczy ustawić `rql.preview.xretractorPath` na `~/.local/bin/xretractor` podane pełną ścieżką, a `rql2svg` zostanie znalezione obok. Ustawienia ścieżek mają zakres `machine`: obowiązują tylko w ustawieniach użytkownika lub zdalnej maszyny, więc plik `.vscode/settings.json` w otwartym folderze nie może wskazać innego programu do uruchomienia. Zmiana ustawień działa bez przeładowania okna.
+
+**Bezpieczeństwo panelu.** SVG trafia do panelu jako obraz `<img src="data:image/svg+xml;base64,...">`, więc skrypty w SVG się nie wykonują; panel ma wyłączone skrypty i politykę CSP `default-src 'none'`. Programy są uruchamiane bez powłoki, z argumentami jako tablica.
+
 ## Wymagania
 
 - Visual Studio Code w wersji **1.81.0** lub nowszej
+- dla podglądu planu (opcjonalnie): RetractorDB 0.1.15 lub nowszy z poleceniami `xretractor` i `rql2svg`, w Linuksie albo w WSL2 lub kontenerze (zob. [Podgląd planu zapytania](#podgląd-planu-zapytania))
 
 ## Instalacja
 
@@ -210,12 +241,17 @@ Alternatywnie można wkleić plik do [Iro online](https://eeyo.io/iro/), wybrać
 
 ## Znane problemy
 
+- Podgląd planu pokazuje plik zapisany na dysku, nie niezapisaną zawartość edytora, i działa tylko dla plików lokalnych (schemat `file`) z rozszerzeniem `.rql`.
 - Nazwa pliku gramatyki (`rql.tmLanaguage`) zawiera literówkę — zachowana dla zgodności wstecznej z `package.json`.
 - Oznaczanie przestarzałego `DECLARE ... FILE` wymaga interwału i `FILE` w tym samym fizycznym wierszu.
 - Nazwa stałej po `LET` jest oznaczana tylko wtedy, gdy stoi w tym samym fizycznym wierszu co `LET`. Rozszerzenie nie sprawdza, czy stała `?NAZWA` została zadeklarowana - robi to dopiero parser RetractorDB.
 - Nazwa zmiennej po `VAR` jest oznaczana tylko wtedy, gdy stoi w tym samym fizycznym wierszu co `VAR`. Odwołanie `?NAZWA` ma jeden zakres dla stałych `LET` i zmiennych `VAR`: gramatyka TextMate nie zna deklaracji, więc oba rodzaje odróżnia tylko zakres nazwy w deklaracji.
 
 ## Historia zmian
+
+### 0.1.0
+
+- Podgląd planu zapytania jako SVG z `rql2svg` (RetractorDB #681): polecenie „RQL: Pokaż plan zapytania” w menu kontekstowym `.rql`, odświeżanie po zapisie na dysk, dostępne tylko przy `xretractor` z `rql2svg` 0.1.15+. Rozszerzenie ma teraz kod JavaScript (bez zależności npm) i działa po stronie obszaru roboczego (WSL, kontener, SSH).
 
 ### 0.0.11
 

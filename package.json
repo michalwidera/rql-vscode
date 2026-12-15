@@ -3,12 +3,18 @@
   "name": "rql",
   "displayName": "RQL Code HighLight",
   "description": "Syntax Highlight for RQL Queries",
-  "version": "0.0.11",
+  "version": "0.1.0",
   "engines": {
     "vscode": "^1.81.0"
   },
   "categories": [
     "Programming Languages"
+  ],
+  "main": "./extension.js",
+  "extensionKind": ["workspace"],
+  "activationEvents": [
+    "onLanguage:rql",
+    "workspaceContains:**/*.rql"
   ],
   "contributes": {
     "languages": [{
@@ -21,6 +27,75 @@
       "language": "rql",
       "scopeName": "source.rql",
       "path": "./syntaxes/rql.tmLanaguage"
-    }]
+    }],
+    "commands": [{
+      "command": "rql.showPlan",
+      "title": "RQL: Pokaż plan zapytania"
+    }],
+    "menus": {
+      "explorer/context": [{
+        "command": "rql.showPlan",
+        "when": "resourceExtname == .rql && rql.planPreviewAvailable",
+        "group": "navigation"
+      }],
+      "editor/context": [{
+        "command": "rql.showPlan",
+        "when": "resourceExtname == .rql && rql.planPreviewAvailable",
+        "group": "navigation"
+      }],
+      "editor/title/context": [{
+        "command": "rql.showPlan",
+        "when": "resourceExtname == .rql && rql.planPreviewAvailable",
+        "group": "navigation"
+      }],
+      "commandPalette": [{
+        "command": "rql.showPlan",
+        "when": "resourceExtname == .rql && rql.planPreviewAvailable"
+      }]
+    },
+    "configuration": {
+      "title": "RQL",
+      "properties": {
+        "rql.preview.xretractorPath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "markdownDescription": "Ścieżka do `xretractor` dla podglądu planu. Puste: `xretractor` z `PATH`. Trafia do `rql2svg` przez `RQL2SVG_XRETRACTOR`."
+        },
+        "rql.preview.rql2svgPath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "markdownDescription": "Ścieżka do `rql2svg`. Puste: `rql2svg` obok `xretractor` z ustawienia `rql.preview.xretractorPath`, potem z `PATH`."
+        },
+        "rql.preview.view": {
+          "type": "string",
+          "enum": ["plan", "cards", "alphabet"],
+          "enumDescriptions": [
+            "Plan przepływu ze stanem, O/W i literami portów",
+            "Plan z kartami pól i reguł (rql2svg --cards)",
+            "Sam alfabet przepływu, bez stanu, O/W i liter portów (rql2svg --alphabet)"
+          ],
+          "default": "plan",
+          "description": "Rodzaj rysunku planu."
+        },
+        "rql.preview.colors": {
+          "type": "string",
+          "enum": ["auto", "light", "dark"],
+          "enumDescriptions": [
+            "Według trybu VS Code: ciemny przy ciemnym motywie i ciemnym wysokim kontraście, jasny przy jasnym",
+            "Zawsze jasny",
+            "Zawsze ciemny: biel na czarnej płycie (rql2svg --invert)"
+          ],
+          "default": "auto",
+          "description": "Jasny albo ciemny wariant rysunku planu."
+        },
+        "rql.preview.mono": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Rysunek bez kolorów akcentu (`rql2svg --mono`); łączy się z wariantem jasnym i ciemnym."
+        }
+      }
+    }
   }
 }

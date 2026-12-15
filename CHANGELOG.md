@@ -4,6 +4,15 @@ All notable changes to the "rql" extension will be documented in this file.
 
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
+## [0.1.0]
+
+- Podglad planu zapytania `.rql` jako SVG rysowany przez `rql2svg` (RetractorDB #680, #681). Polecenie `rql.showPlan` („RQL: Pokaż plan zapytania”) w menu `explorer/context`, `editor/context`, `editor/title/context` i w palecie poleceń, z warunkiem `resourceExtname == .rql && rql.planPreviewAvailable`. Panel webview obok edytora, jeden na plik; obserwator tej jednej sciezki odswieza rysunek ok. 300 ms po zapisie na dysk, nowy przebieg przerywa poprzedni (SIGTERM, limit 30 s).
+- Kody `rql2svg`: 0 - rysunek; 1 - rysunek i lista ostrzezen kontroli; 2 - ostatni poprawny rysunek i pasek z bledem ze stderr.
+- Wykrywanie przy aktywacji i po zmianie ustawien: `xretractor -h` i `rql2svg --version` (co najmniej 0.1.15), bez `python3`, bo `rql2svg` jest samodzielnym programem (D46 w README narzedzia). Brak ktoregos daje jeden wiersz w kanale wyjscia „RQL”, bez okien bledow; w oknie lokalnym Windows rozszerzenie niczego nie uruchamia.
+- Ustawienia `rql.preview.xretractorPath`, `rql.preview.rql2svgPath` (zakres `machine`), `rql.preview.view` (`plan`, `cards`, `alphabet`; jedno ustawienie, bo `rql2svg` odrzuca `--alphabet` z `--cards`), `rql.preview.colors` (`auto` - wedlug trybu VS Code, `light`, `dark` = `--invert`) i `rql.preview.mono` (`--mono`, laczy sie z jasnym i ciemnym).
+- `extensionKind: ["workspace"]`: w WSL, kontenerach i przez SSH rozszerzenie dziala tam, gdzie leza pliki i `xretractor`. Aktywacja takze przez `workspaceContains:**/*.rql`, zeby menu w Eksploratorze bylo dostepne przed otwarciem pierwszego pliku `.rql`.
+- Kod w `extension.js` i `lib/preview-logic.js` (CommonJS, bez zaleznosci npm); testy logiki: `node --test test/*.test.js`. `build.py` pakuje nowe pliki, ma typ zawartosci `.js`, `ExtensionKind` = `workspace` i przerywa budowanie, gdy brakuje pliku paczki.
+
 ## [0.0.11]
 
 - Skroty z RetractorDB 2026-12-05: `BFILE`/`bfile` = `BINFILE` i `TFILE`/`tfile` = `TEXTFILE` maja zakres `keyword.rql`, a `INT` = `INTEGER` zakres `storage.type.rql` - w `DECLARE` i w jawnym typie `LET`/`VAR`. Typem jest tylko `INT` wielkimi literami: `int(...)` i `Int(...)` zostaja skrotem funkcji `to_integer` (`support.function.rql`), a `INT(...)` dostaje kolor typu, tak jak w lekserze, gdzie nie jest juz wywolaniem.
