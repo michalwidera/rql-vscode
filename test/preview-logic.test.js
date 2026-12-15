@@ -330,6 +330,9 @@ test('HTML: blad bez rysunku i stan oczekiwania', () => {
   assert.match(e, /role="alert"/);
   const p = logic.renderHtml({ svg: null, warnings: [], error: null }, { nonce: 'n', title: 't' });
   assert.match(p, /Rysowanie planu/);
+  const w = logic.renderHtml({ svg: null, warnings: [], error: null }, { nonce: 'n', title: 't', placeholder: 'Otwórz <plik>' });
+  assert.match(w, /Otwórz &lt;plik&gt;/);
+  assert.ok(!/Rysowanie planu/.test(w));
 });
 
 test('runProcess: stdout, stderr, kod wyjscia, bez powloki', async () => {
@@ -385,51 +388,80 @@ test('lista wariantow: wszystkie wartosci, biezace oznaczone', () => {
 });
 
 // Ewaluacja warunkow `when` z package.json w zakresie, ktorego uzywaja przyciski:
-// `a && b`, `x == 'v'`, `x != 'v'`, `!x`, `x`.
+// `a && b`, `x == 'v'`, `x == v`, `x != 'v'`, `!x`, `x`.
 function evalWhen(expr, ctx) {
   return expr.split('&&').every((term) => {
     const t = term.trim();
-    let m = /^(\S+)\s*(==|!=)\s*'([^']*)'$/.exec(t);
-    if (m) return (ctx[m[1]] === m[3]) === (m[2] === '==');
+    let m = /^(\S+)\s*(==|!=)\s*(?:'([^']*)'|([\w.-]+))$/.exec(t);
+    if (m) return (ctx[m[1]] === (m[3] !== undefined ? m[3] : m[4])) === (m[2] === '==');
     if (t.startsWith('!')) return !ctx[t.slice(1)];
     if (t === 'false') return false;
     return Boolean(ctx[t]);
   });
 }
 
+// Pasek tytulu karty edytora i pasek widoku w panelu: te same przyciski wariantu,
+// a ostatni przenosi podglad w drugie miejsce.
+const BAR_MENUS = [
+  { menu: 'editor/title', here: { activeWebviewPanelId: 'rql.planPreview' }, elsewhere: { activeWebviewPanelId: 'markdown.preview' }, move: 'rql.preview.moveToPanel' },
+  { menu: 'view/title', here: { view: 'rql.planView' }, elsewhere: { view: 'workbench.panel.output' }, move: 'rql.preview.moveToEditor' },
+];
+
 test('package.json: w kazdym stanie po jednym przycisku z grupy, tylko w podgladzie', () => {
   const pkg = require('../package.json');
   const declared = new Map(pkg.contributes.commands.map((c) => [c.command, c]));
-  const buttons = pkg.contributes.menus['editor/title'];
-  for (const b of buttons) {
-    assert.ok(declared.has(b.command), b.command);
-    assert.match(declared.get(b.command).icon, /^\$\([a-z-]+\)$/);
-  }
-  for (const colors of [undefined, 'auto', 'light', 'dark']) {
-    for (const view of [undefined, 'plan', 'cards', 'alphabet']) {
-      for (const mono of [undefined, false, true]) {
-        const ctx = {
-          activeWebviewPanelId: 'rql.planPreview',
-          'config.rql.preview.colors': colors,
-          'config.rql.preview.view': view,
-          'config.rql.preview.mono': mono,
-        };
-        const visible = buttons.filter((b) => evalWhen(b.when, ctx));
-        const groups = visible.map((b) => b.group).sort();
-        assert.deepEqual(groups, ['navigation@1', 'navigation@2', 'navigation@3'], JSON.stringify(ctx));
-        const other = Object.assign({}, ctx, { activeWebviewPanelId: 'markdown.preview' });
-        assert.equal(buttons.filter((b) => evalWhen(b.when, other)).length, 0);
+  const palette = new Map(pkg.contributes.menus.commandPalette.map((m) => [m.command, m.when]));
+  for (const bar of BAR_MENUS) {
+    const buttons = pkg.contributes.menus[bar.menu];
+    for (const b of buttons) {
+      assert.ok(declared.has(b.command), b.command);
+      assert.match(declared.get(b.command).icon, /^\$\([a-z-]+\)$/);
+    }
+    for (const colors of [undefined, 'auto', 'light', 'dark']) {
+      for (const view of [undefined, 'plan', 'cards', 'alphabet']) {
+        for (const mono of [undefined, false, true]) {
+          const ctx = Object.assign({
+            'config.rql.preview.colors': colors,
+            'config.rql.preview.view': view,
+            'config.rql.preview.mono': mono,
+          }, bar.here);
+          const visible = buttons.filter((b) => evalWhen(b.when, ctx));
+          const groups = visible.map((b) => b.group).sort();
+          assert.deepEqual(groups, ['navigation@1', 'navigation@2', 'navigation@3', 'navigation@9'], `${bar.menu} ${JSON.stringify(ctx)}`);
+          assert.equal(visible.find((b) => b.group === 'navigation@9').command, bar.move);
+          const other = Object.assign({}, ctx, bar.elsewhere);
+          assert.equal(buttons.filter((b) => evalWhen(b.when, other)).length, 0);
+        }
       }
     }
+    // stan na ikonie zgadza sie z ustawieniem
+    const shown = (ctx) => buttons.filter((b) => evalWhen(b.when, Object.assign({}, bar.here, ctx))).map((b) => b.command);
+    assert.ok(shown({ 'config.rql.preview.colors': 'light' }).includes('rql.preview.colors.fromLight'));
+    assert.ok(shown({ 'config.rql.preview.view': 'alphabet' }).includes('rql.preview.view.fromAlphabet'));
+    assert.ok(shown({ 'config.rql.preview.mono': true }).includes('rql.preview.mono.disable'));
+    // przyciski wariantu ukryte w palecie; przenosiny w palecie tylko w strone drugiego miejsca
+    for (const b of buttons) if (b.command !== bar.move) assert.equal(palette.get(b.command), 'false');
   }
-  // stan na ikonie zgadza sie z ustawieniem
-  const shown = (ctx) => buttons.filter((b) => evalWhen(b.when, Object.assign({ activeWebviewPanelId: 'rql.planPreview' }, ctx))).map((b) => b.command);
-  assert.ok(shown({ 'config.rql.preview.colors': 'light' }).includes('rql.preview.colors.fromLight'));
-  assert.ok(shown({ 'config.rql.preview.view': 'alphabet' }).includes('rql.preview.view.fromAlphabet'));
-  assert.ok(shown({ 'config.rql.preview.mono': true }).includes('rql.preview.mono.disable'));
-  // przyciski ukryte w palecie, kazde polecenie z package.json zarejestrowane w extension.js
-  const palette = new Map(pkg.contributes.menus.commandPalette.map((m) => [m.command, m.when]));
-  for (const b of buttons) assert.equal(palette.get(b.command), 'false');
+  assert.equal(palette.get('rql.preview.moveToPanel'), 'rql.planPreviewAvailable && !rql.planInPanel');
+  assert.equal(palette.get('rql.preview.moveToEditor'), 'rql.planPreviewAvailable && rql.planInPanel');
+  // kazde polecenie z package.json zarejestrowane w extension.js
   const source = require('fs').readFileSync(require('path').join(__dirname, '..', 'extension.js'), 'utf8');
   for (const id of declared.keys()) assert.ok(source.includes(`'${id}'`), `${id} zarejestrowane`);
+});
+
+test('package.json: widok planu w panelu dolnym tylko po wybraniu tego miejsca', () => {
+  const pkg = require('../package.json');
+  const container = pkg.contributes.viewsContainers.panel.find((c) => c.id === 'rql-plan');
+  assert.ok(container);
+  const view = pkg.contributes.views['rql-plan'].find((v) => v.id === 'rql.planView');
+  assert.equal(view.type, 'webview');
+  assert.equal(evalWhen(view.when, { 'rql.planPreviewAvailable': true, 'rql.planInPanel': true }), true);
+  assert.equal(evalWhen(view.when, { 'rql.planPreviewAvailable': true, 'rql.planInPanel': false }), false);
+  assert.equal(evalWhen(view.when, { 'rql.planPreviewAvailable': false, 'rql.planInPanel': true }), false);
+  const loc = pkg.contributes.configuration.properties['rql.preview.location'];
+  assert.deepEqual(loc.enum, ['editor', 'panel']);
+  assert.equal(loc.default, 'editor');
+  const source = require('fs').readFileSync(require('path').join(__dirname, '..', 'extension.js'), 'utf8');
+  assert.ok(source.includes("const VIEW_ID = 'rql.planView'"));
+  assert.ok(source.includes("const IN_PANEL_KEY = 'rql.planInPanel'"));
 });

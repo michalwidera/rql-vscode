@@ -66,7 +66,31 @@
     }, {
       "command": "rql.preview.pickVariant",
       "title": "RQL: Wariant podglądu planu…"
+    }, {
+      "command": "rql.preview.moveToPanel",
+      "title": "RQL: Przenieś podgląd planu do panelu dolnego",
+      "icon": "$(layout-panel)"
+    }, {
+      "command": "rql.preview.moveToEditor",
+      "title": "RQL: Przenieś podgląd planu do edytora",
+      "icon": "$(window)"
     }],
+    "viewsContainers": {
+      "panel": [{
+        "id": "rql-plan",
+        "title": "Plan RQL",
+        "icon": "$(type-hierarchy)"
+      }]
+    },
+    "views": {
+      "rql-plan": [{
+        "type": "webview",
+        "id": "rql.planView",
+        "name": "Plan",
+        "icon": "$(type-hierarchy)",
+        "when": "rql.planPreviewAvailable && rql.planInPanel"
+      }]
+    },
     "menus": {
       "explorer/context": [{
         "command": "rql.showPlan",
@@ -123,6 +147,58 @@
         "command": "rql.preview.view.fromAlphabet",
         "when": "activeWebviewPanelId == 'rql.planPreview' && config.rql.preview.view == 'alphabet'",
         "group": "navigation@3"
+      },
+      {
+        "command": "rql.preview.moveToPanel",
+        "when": "activeWebviewPanelId == 'rql.planPreview'",
+        "group": "navigation@9"
+      }
+      ],
+      "view/title": [
+      {
+        "command": "rql.preview.colors.fromAuto",
+        "when": "view == rql.planView && config.rql.preview.colors != 'light' && config.rql.preview.colors != 'dark'",
+        "group": "navigation@1"
+      },
+      {
+        "command": "rql.preview.colors.fromLight",
+        "when": "view == rql.planView && config.rql.preview.colors == 'light'",
+        "group": "navigation@1"
+      },
+      {
+        "command": "rql.preview.colors.fromDark",
+        "when": "view == rql.planView && config.rql.preview.colors == 'dark'",
+        "group": "navigation@1"
+      },
+      {
+        "command": "rql.preview.mono.enable",
+        "when": "view == rql.planView && !config.rql.preview.mono",
+        "group": "navigation@2"
+      },
+      {
+        "command": "rql.preview.mono.disable",
+        "when": "view == rql.planView && config.rql.preview.mono",
+        "group": "navigation@2"
+      },
+      {
+        "command": "rql.preview.view.fromPlan",
+        "when": "view == rql.planView && config.rql.preview.view != 'cards' && config.rql.preview.view != 'alphabet'",
+        "group": "navigation@3"
+      },
+      {
+        "command": "rql.preview.view.fromCards",
+        "when": "view == rql.planView && config.rql.preview.view == 'cards'",
+        "group": "navigation@3"
+      },
+      {
+        "command": "rql.preview.view.fromAlphabet",
+        "when": "view == rql.planView && config.rql.preview.view == 'alphabet'",
+        "group": "navigation@3"
+      },
+      {
+        "command": "rql.preview.moveToEditor",
+        "when": "view == rql.planView",
+        "group": "navigation@9"
       }
       ],
       "commandPalette": [{
@@ -155,6 +231,12 @@
       }, {
         "command": "rql.preview.pickVariant",
         "when": "rql.planPreviewAvailable"
+      }, {
+        "command": "rql.preview.moveToPanel",
+        "when": "rql.planPreviewAvailable && !rql.planInPanel"
+      }, {
+        "command": "rql.preview.moveToEditor",
+        "when": "rql.planPreviewAvailable && rql.planInPanel"
       }]
     },
     "configuration": {
@@ -193,6 +275,16 @@
           ],
           "default": "auto",
           "description": "Jasny albo ciemny wariant rysunku planu."
+        },
+        "rql.preview.location": {
+          "type": "string",
+          "enum": ["editor", "panel"],
+          "enumDescriptions": [
+            "Karta obok edytora pliku .rql",
+            "Widok „Plan” w panelu dolnym (obok Terminal, Problems, Output); można go przeciągnąć w inne miejsce"
+          ],
+          "default": "editor",
+          "description": "Miejsce podglądu planu."
         },
         "rql.preview.mono": {
           "type": "boolean",

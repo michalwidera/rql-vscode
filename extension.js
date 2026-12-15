@@ -7,12 +7,16 @@ const vscode = require('vscode');
 const logic = require('./lib/preview-logic');
 
 const CONTEXT_KEY = 'rql.planPreviewAvailable';
+const IN_PANEL_KEY = 'rql.planInPanel';
+const VIEW_ID = 'rql.planView';
 const REFRESH_DELAY_MS = 300;
 
 let output = null;
 let detection = { available: false };
 let detectSeq = 0;
-let preview = null; // jedyny panel podgladu
+let preview = null; // jedyny podglad w oknie
+let planView = null; // rozwiazany widok VIEW_ID albo null
+let pendingFile = null; // plik dla widoku, ktory VS Code jeszcze rozwiazuje
 
 // `resource`: plik podgladu, zeby ustawienie folderu obszaru roboczego mialo pierwszenstwo.
 function readSettings(resource) {
@@ -23,6 +27,7 @@ function readSettings(resource) {
     view: String(c.get('view', 'plan') || 'plan'),
     colors: String(c.get('colors', 'auto') || 'auto'),
     mono: Boolean(c.get('mono', false)),
+    location: c.get('location', 'editor') === 'panel' ? 'panel' : 'editor',
   };
 }
 
@@ -43,8 +48,64 @@ async function runDetection() {
   if (preview) preview.refreshNow();
 }
 
-// Jedyny panel podgladu w oknie. Pokazuje plan jednego pliku .rql i przelacza sie
+// Skrypt tylko do skalowania rysunku (ZOOM_SCRIPT z nonce); bez polecen z linkow i bez dostepu do plikow.
+function webviewOptions() {
+  return { enableScripts: true, enableCommandUris: false, localResourceRoots: [] };
+}
+
+// Powierzchnia podgladu w obszarze edytora: karta obok edytora. Zamkniecie karty
+// przez czlowieka konczy podglad (onClosed); close() przy przenosinach nie konczy.
+class EditorSurface {
+  constructor(onClosed) {
+    this.kind = 'editor';
+    this.panel = vscode.window.createWebviewPanel(
+      'rql.planPreview',
+      'Plan',
+      { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true },
+      webviewOptions()
+    );
+    this.webview = this.panel.webview;
+    this.closeSub = this.panel.onDidDispose(onClosed);
+  }
+
+  setTitle(title) {
+    this.panel.title = title;
+  }
+
+  reveal() {
+    if (this.surface) this.surface.reveal();
+  }
+
+  close() {
+    this.closeSub.dispose();
+    this.panel.dispose();
+  }
+}
+
+// Powierzchnia podgladu w widoku `rql.planView` (domyslnie panel dolny, czlowiek moze
+// go przeciagnac). Widokiem zarzadza VS Code; znika, gdy warunek `when` przestaje byc
+// spelniony (przenosiny do edytora), a jego koniec obsluguje resolvePlanView.
+class ViewSurface {
+  constructor(view) {
+    this.kind = 'panel';
+    this.view = view;
+    this.webview = view.webview;
+  }
+
+  setTitle(title, fileName) {
+    this.view.description = fileName;
+  }
+
+  reveal() {
+    this.view.show(true);
+  }
+
+  close() {}
+}
+
+// Jedyny podglad w oknie. Pokazuje plan jednego pliku .rql i przelacza sie
 // za aktywnym edytorem z plikiem .rql; edytor innego typu zostawia ostatni plan.
+// Stan (plik, rysunek, obserwator) nie zalezy od powierzchni i przechodzi przy przenosinach.
 class PlanPreview {
   constructor() {
     this.file = null;
@@ -55,20 +116,26 @@ class PlanPreview {
     this.timer = null;
     this.watcher = null;
     this.watcherSubs = [];
-    this.disposables = [];
+    this.surface = null;
+  }
 
-    this.panel = vscode.window.createWebviewPanel(
-      'rql.planPreview',
-      this.title,
-      { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true },
-      // Skrypt tylko do skalowania rysunku (ZOOM_SCRIPT z nonce); bez polecen z linkow i bez dostepu do plikow.
-      { enableScripts: true, enableCommandUris: false, localResourceRoots: [] }
-    );
-    this.panel.onDidDispose(() => this.dispose(), null, this.disposables);
+  openEditor() {
+    this.attach(new EditorSurface(() => this.dispose()));
+  }
+
+  openView(view) {
+    this.attach(new ViewSurface(view));
+  }
+
+  attach(surface) {
+    const old = this.surface;
+    this.surface = surface;
+    if (old) old.close();
+    this.render();
   }
 
   reveal() {
-    this.panel.reveal(undefined, true);
+    if (this.surface) this.surface.reveal();
   }
 
   // Przelaczenie panelu na inny plik: tytul, obserwator tej jednej sciezki,
@@ -77,7 +144,6 @@ class PlanPreview {
     if (this.disposed || file === this.file) return;
     this.file = file;
     this.title = `Plan: ${path.basename(file)}`;
-    this.panel.title = this.title;
     this.state = { svg: null, warnings: [], error: null };
     this.watchFile(file);
     this.render();
@@ -139,8 +205,21 @@ class PlanPreview {
   }
 
   render() {
-    if (this.disposed) return;
-    this.panel.webview.html = logic.renderHtml(this.state, { nonce: logic.makeNonce(), title: this.title, file: this.file || '' });
+    if (this.disposed || !this.surface) return;
+    this.surface.setTitle(this.title, this.file ? path.basename(this.file) : '');
+    this.surface.webview.html = logic.renderHtml(this.state, {
+      nonce: logic.makeNonce(),
+      title: this.title,
+      file: this.file || '',
+      placeholder: this.file ? undefined : 'Otwórz plik .rql, żeby zobaczyć jego plan.',
+    });
+  }
+
+  // Koniec podgladu razem z jego powierzchnia (wylaczenie rozszerzenia).
+  close() {
+    const surface = this.surface;
+    this.dispose();
+    if (surface) surface.close();
   }
 
   dispose() {
@@ -150,9 +229,12 @@ class PlanPreview {
     if (this.current) this.current.cancel();
     this.unwatch();
     if (preview === this) preview = null;
-    for (const d of this.disposables) d.dispose();
-    this.disposables = [];
   }
+}
+
+function activeRqlFile() {
+  const editor = vscode.window.activeTextEditor;
+  return editor && logic.isPlanFile(editor.document.uri) ? editor.document.uri.fsPath : null;
 }
 
 function showPlan(uri) {
@@ -168,9 +250,71 @@ function showPlan(uri) {
     output.appendLine(detection.reason || 'RQL: podgląd planu niedostępny - wykrywanie w toku.');
     return;
   }
+  if (readSettings().location === 'panel') {
+    if (preview && preview.surface && preview.surface.kind === 'panel') {
+      preview.setFile(uri.fsPath);
+      preview.reveal();
+    } else {
+      pendingFile = uri.fsPath;
+      revealPlanView(); // resolvePlanView podejmie pendingFile
+    }
+    return;
+  }
   if (preview) preview.reveal();
-  else preview = new PlanPreview();
+  else {
+    preview = new PlanPreview();
+    preview.openEditor();
+  }
   preview.setFile(uri.fsPath);
+}
+
+// Pokazanie widoku; nierozwiazany widok VS Code rozwiazuje przez resolvePlanView.
+async function revealPlanView() {
+  if (planView) {
+    planView.show(true);
+    return;
+  }
+  try {
+    await vscode.commands.executeCommand(`${VIEW_ID}.focus`);
+  } catch (e) {
+    output.appendLine(`RQL: nie udało się pokazać widoku planu: ${e.message}`);
+  }
+}
+
+// Widok VIEW_ID staje sie widoczny (pierwszy raz albo po ponownym pojawieniu sie).
+// Przy podgladzie w edytorze przejmuje jego stan, inaczej zaczyna od pliku z polecenia
+// albo z aktywnego edytora .rql.
+function resolvePlanView(view) {
+  planView = view;
+  view.webview.options = webviewOptions();
+  view.onDidDispose(() => {
+    if (planView === view) planView = null;
+    if (preview && preview.surface && preview.surface.view === view) preview.dispose();
+  });
+  if (!preview) preview = new PlanPreview();
+  const file = pendingFile || (preview.file ? null : activeRqlFile());
+  pendingFile = null;
+  preview.openView(view);
+  if (file) preview.setFile(file);
+}
+
+// Miejsce podgladu z ustawienia rql.preview.location: karta edytora albo widok.
+// Do edytora: nowa karta przejmuje stan, zanim warunek widoku zgasnie i VS Code go usunie.
+// Do panelu: najpierw warunek widoku, potem przejecie stanu przez widok.
+async function applyLocation() {
+  const inPanel = readSettings().location === 'panel';
+  if (!inPanel && preview && preview.surface && preview.surface.kind === 'panel') {
+    preview.openEditor();
+  }
+  await vscode.commands.executeCommand('setContext', IN_PANEL_KEY, inPanel);
+  if (inPanel && preview && preview.surface && preview.surface.kind === 'editor') {
+    if (planView) {
+      preview.openView(planView);
+      planView.show(true);
+    } else {
+      revealPlanView();
+    }
+  }
 }
 
 function previewResource() {
@@ -198,6 +342,14 @@ function cycleColors() {
 
 function cycleView() {
   return updatePreviewSetting('view', logic.nextView(readSettings(previewResource()).view));
+}
+
+function moveToPanel() {
+  return updatePreviewSetting('location', 'panel');
+}
+
+function moveToEditor() {
+  return updatePreviewSetting('location', 'editor');
 }
 
 function toggleMono() {
@@ -234,10 +386,15 @@ function activate(context) {
     context.subscriptions.push(vscode.commands.registerCommand(id, toggleMono));
   }
   context.subscriptions.push(vscode.commands.registerCommand('rql.preview.pickVariant', pickVariant));
+  context.subscriptions.push(vscode.commands.registerCommand('rql.preview.moveToPanel', moveToPanel));
+  context.subscriptions.push(vscode.commands.registerCommand('rql.preview.moveToEditor', moveToEditor));
+  context.subscriptions.push(vscode.window.registerWebviewViewProvider(VIEW_ID, { resolveWebviewView: resolvePlanView }));
   context.subscriptions.push(
     vscode.workspace.onDidChangeConfiguration((e) => {
       if (e.affectsConfiguration('rql.preview.xretractorPath') || e.affectsConfiguration('rql.preview.rql2svgPath')) {
         runDetection();
+      } else if (e.affectsConfiguration('rql.preview.location')) {
+        applyLocation();
       } else if (e.affectsConfiguration('rql.preview')) {
         if (preview) preview.refreshNow();
       }
@@ -250,7 +407,8 @@ function activate(context) {
     })
   );
   context.subscriptions.push(vscode.window.onDidChangeActiveTextEditor(followEditor));
-  context.subscriptions.push({ dispose: () => preview && preview.panel.dispose() });
+  context.subscriptions.push({ dispose: () => preview && preview.close() });
+  applyLocation();
   runDetection();
 }
 
